@@ -4,7 +4,7 @@ import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-const root = new URL('..', import.meta.url).pathname;
+import { root } from './lib/env.mjs';
 const work = process.argv[2];
 const dmg = join(root, `release/PBCUT-${JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version}-arm64.dmg`);
 rmSync(work, { recursive: true, force: true });

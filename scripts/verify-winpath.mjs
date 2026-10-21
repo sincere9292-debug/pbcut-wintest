@@ -1,6 +1,7 @@
+import { fileURLToPath } from 'node:url';
 // 윈도우 경로가 media:// 주소를 거쳐 제대로 되돌아오는지(렌더러 mediaUrl → 메인 mediaPathFromUrl)
 import { build } from 'esbuild';
-const r = await build({ entryPoints: [new URL('../src/main/mediaPath.ts', import.meta.url).pathname], bundle: true, write: false, format: 'esm', platform: 'node' });
+const r = await build({ entryPoints: [fileURLToPath(new URL('../src/main/mediaPath.ts', import.meta.url))], bundle: true, write: false, format: 'esm', platform: 'node' });
 const { mediaPathFromUrl } = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
 const mediaUrl = (p) => 'media://local/' + encodeURIComponent(p);
 const cases = [

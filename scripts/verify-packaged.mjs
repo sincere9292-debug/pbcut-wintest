@@ -3,7 +3,7 @@ import { _electron as electron } from 'playwright';
 import { existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-const root = new URL('..', import.meta.url).pathname;
+import { root } from './lib/env.mjs';
 const exe = join(root, 'release/mac-arm64/PBCUT.app/Contents/MacOS/PBCUT');
 const app = await electron.launch({ executablePath: exe, args: [] });
 const win = await app.firstWindow();

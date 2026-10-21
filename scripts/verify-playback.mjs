@@ -2,7 +2,7 @@
 // 사용: node scripts/verify-playback.mjs <편집표> [앱 실행 파일(없으면 개발 빌드)]
 import { _electron as electron } from 'playwright';
 import { join } from 'node:path';
-const root = new URL('..', import.meta.url).pathname;
+import { root } from './lib/env.mjs';
 const [pbedit, exe] = process.argv.slice(2);
 const app = await electron.launch(exe ? { executablePath: exe, args: [] } : { args: [join(root, 'out/main/index.js')] });
 const win = await app.firstWindow();
