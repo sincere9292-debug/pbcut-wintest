@@ -7,7 +7,7 @@ const model = whisperModel();
 const vad = join(process.env.PBCUT_EXE ? join(process.env.PBCUT_EXE, '..', 'resources') : join(root, 'vendor'), 'models', 'ggml-silero-v5.1.2.bin');
 const w16 = join(root, 'test-media', 'out', 'talk16k.wav');
 spawnSync(vbin('ffmpeg'), ['-v', 'error', '-y', '-i', join(root, 'test-media', 'talk_landscape.mp4'), '-vn', '-ac', '1', '-ar', '16000', w16]);
-const exes = [['app-1.9.5', vbin('whisper-cli')], ...(process.env.WHISPER_ALT ? [['cpu-1.9.1', process.env.WHISPER_ALT]] : []), ...(process.env.WHISPER_BLAS ? [['blas-1.9.5', process.env.WHISPER_BLAS]] : [])];
+const exes = [['app-1.9.5', vbin('whisper-cli')], ...(process.env.WHISPER_ALT ? [['cpu-1.9.1', process.env.WHISPER_ALT]] : []), ...(process.env.WHISPER_BLAS ? [['blas-1.9.1', process.env.WHISPER_BLAS]] : [])];
 const combos = { default: [], nfa: ['-nfa'], 'nfa+dtw': ['-nfa', '-dtw', 'large.v3.turbo'] };
 for (const [label, exe] of exes) {
   if (!existsSync(exe)) { console.log(label, 'missing', exe); continue; }

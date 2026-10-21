@@ -43,7 +43,7 @@ jobs:
           Expand-Archive w191\whisper-bin-x64.zip -DestinationPath w191
           $e = Get-ChildItem w191 -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           "WHISPER_ALT=$($e.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
-          gh release download v1.9.5 --repo ggml-org/whisper.cpp -p whisper-blas-bin-x64.zip -D wblas
+          gh release download v1.9.1 --repo ggml-org/whisper.cpp -p whisper-blas-bin-x64.zip -D wblas
           Expand-Archive wblas\whisper-blas-bin-x64.zip -DestinationPath wblas
           $b = Get-ChildItem wblas -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           "WHISPER_BLAS=$($b.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
