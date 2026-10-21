@@ -43,6 +43,10 @@ jobs:
           Expand-Archive w191\whisper-bin-x64.zip -DestinationPath w191
           $e = Get-ChildItem w191 -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           "WHISPER_ALT=$($e.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+          gh release download v1.9.5 --repo ggml-org/whisper.cpp -p whisper-blas-bin-x64.zip -D wblas
+          Expand-Archive wblas\whisper-blas-bin-x64.zip -DestinationPath wblas
+          $b = Get-ChildItem wblas -Recurse -Filter whisper-cli.exe | Select-Object -First 1
+          "WHISPER_BLAS=$($b.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
       - run: npm install --no-audit --no-fund
       - run: npx playwright --version
       - name: 검사
@@ -56,6 +60,7 @@ jobs:
             xmlurl   = 'node scripts/verify-xmlurl.mjs'
             core     = 'node scripts/verify.mjs'
             diag     = 'node scripts/diag-win.mjs test-media\ci_test.pbedit'
+            whisper  = 'node scripts/diag-whisper.mjs'
             pbedit   = 'node scripts/verify-pbedit.mjs test-media\ci_test.pbedit test-media\out\ci_test.mp4'
             audio    = 'node scripts/verify-audio-fallback.mjs test-media\ci_test.pbedit'
             playback = 'node scripts/verify-playback.mjs test-media\ci_test.pbedit C:\PBCUT\PBCUT.exe'
