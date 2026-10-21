@@ -1,0 +1,274 @@
+{
+ "format": "pbcut-edit",
+ "version": 1,
+ "name": "ci_test",
+ "aspect": "9:16",
+ "fps": 30,
+ "main": [
+  {
+   "src": "/private/tmp/claude-501/-Users-jeongseonghyeon/4e68e5ec-cc4a-4731-be3f-149594af13d9/scratchpad/pbcut-wintest/test-media/talk_landscape.mp4",
+   "in": 0,
+   "dur": 1.6,
+   "scale": 1.7,
+   "x": 0.5,
+   "y": 0.5,
+   "kf": [
+    {
+     "t": 0,
+     "scale": 1.7,
+     "x": 0.5,
+     "y": 0.5
+    },
+    {
+     "t": 1.6,
+     "scale": 1.8,
+     "x": 0.52,
+     "y": 0.48
+    }
+   ]
+  },
+  {
+   "src": "/private/tmp/claude-501/-Users-jeongseonghyeon/4e68e5ec-cc4a-4731-be3f-149594af13d9/scratchpad/pbcut-wintest/test-media/talk_landscape.mp4",
+   "in": 1.8,
+   "dur": 1.4,
+   "scale": 1.7,
+   "x": 0.5,
+   "y": 0.5,
+   "kf": [
+    {
+     "t": 0,
+     "scale": 1.7,
+     "x": 0.5,
+     "y": 0.5
+    },
+    {
+     "t": 1.4,
+     "scale": 1.8,
+     "x": 0.52,
+     "y": 0.48
+    }
+   ],
+   "transition": {
+    "type": "dissolve",
+    "duration": 0.16
+   }
+  },
+  {
+   "src": "/private/tmp/claude-501/-Users-jeongseonghyeon/4e68e5ec-cc4a-4731-be3f-149594af13d9/scratchpad/pbcut-wintest/test-media/talk_landscape.mp4",
+   "in": 3.4,
+   "dur": 1.8,
+   "scale": 1.7,
+   "x": 0.5,
+   "y": 0.5,
+   "kf": [
+    {
+     "t": 0,
+     "scale": 1.7,
+     "x": 0.5,
+     "y": 0.5
+    },
+    {
+     "t": 1.8,
+     "scale": 1.8,
+     "x": 0.52,
+     "y": 0.48
+    }
+   ]
+  },
+  {
+   "src": "/private/tmp/claude-501/-Users-jeongseonghyeon/4e68e5ec-cc4a-4731-be3f-149594af13d9/scratchpad/pbcut-wintest/test-media/talk_landscape.mp4",
+   "in": 5.4,
+   "dur": 1.6,
+   "scale": 1.7,
+   "x": 0.5,
+   "y": 0.5,
+   "kf": [
+    {
+     "t": 0,
+     "scale": 1.7,
+     "x": 0.5,
+     "y": 0.5
+    },
+    {
+     "t": 1.6,
+     "scale": 1.8,
+     "x": 0.52,
+     "y": 0.48
+    }
+   ],
+   "transition": {
+    "type": "dissolve",
+    "duration": 0.16
+   }
+  }
+ ],
+ "overlays": [
+  {
+   "src": "/private/tmp/claude-501/-Users-jeongseonghyeon/4e68e5ec-cc4a-4731-be3f-149594af13d9/scratchpad/pbcut-wintest/test-media/talk_landscape.mp4",
+   "start": 2,
+   "in": 6,
+   "dur": 1.5,
+   "muted": true,
+   "scale": 1.2,
+   "x": 0.5,
+   "y": 0.5,
+   "kf": [
+    {
+     "t": 0,
+     "scale": 1.2,
+     "x": 0.5,
+     "y": 0.5
+    },
+    {
+     "t": 1.5,
+     "scale": 1.26,
+     "x": 0.52,
+     "y": 0.48
+    }
+   ]
+  }
+ ],
+ "texts": [
+  {
+   "text": "윈도우 검사",
+   "start": 0,
+   "dur": 6.4,
+   "preset": "variety",
+   "color": "#ffffff",
+   "size": 0.052,
+   "anim": "none",
+   "y": 0.115
+  },
+  {
+   "text": "⭕ 바른 자세",
+   "start": 2,
+   "dur": 1.5,
+   "preset": "variety",
+   "color": "#4dff73",
+   "size": 0.038,
+   "anim": "pop",
+   "y": 0.635
+  }
+ ],
+ "captions": [
+  {
+   "start": 0.1,
+   "dur": 1.5,
+   "text": "안녕하세요 오늘은",
+   "words": [
+    {
+     "t0": 0,
+     "t1": 0.6,
+     "text": "안녕하세요"
+    },
+    {
+     "t0": 0.6,
+     "t1": 1.4,
+     "text": "오늘은",
+     "emph": true
+    }
+   ],
+   "preset": "variety",
+   "size": 0.052,
+   "maxWidth": 0.72,
+   "y": 0.735
+  },
+  {
+   "start": 1.7,
+   "dur": 1.6,
+   "text": "스쿼트 자세를",
+   "words": [
+    {
+     "t0": 0,
+     "t1": 0.8,
+     "text": "스쿼트"
+    },
+    {
+     "t0": 0.8,
+     "t1": 1.5,
+     "text": "자세를"
+    }
+   ],
+   "preset": "variety",
+   "size": 0.052,
+   "maxWidth": 0.42,
+   "x": 0.27,
+   "y": 0.41
+  }
+ ],
+ "stickers": [
+  {
+   "kind": "checkDraw",
+   "start": 2.1,
+   "dur": 1.2,
+   "size": 0.032,
+   "x": 0.74,
+   "y": 0.375
+  },
+  {
+   "kind": "arrowBounce",
+   "start": 3.5,
+   "dur": 1.2,
+   "size": 0.04,
+   "rot": -90,
+   "color": "#ff2d55",
+   "x": 0.3,
+   "y": 0.5
+  }
+ ],
+ "shapes": [
+  {
+   "kind": "circle",
+   "start": 4,
+   "dur": 1.5,
+   "x": 0.5,
+   "y": 0.55,
+   "spec": {
+    "w": 170,
+    "h": 170,
+    "fill": {
+     "type": "none",
+     "color": "#ffffff"
+    },
+    "stroke": {
+     "color": "#ffd60a",
+     "width": 9,
+     "dash": "dashed"
+    },
+    "draw": 0.45
+   },
+   "kf": [
+    {
+     "t": 0,
+     "x": 0.5,
+     "y": 0.55
+    },
+    {
+     "t": 1.5,
+     "x": 0.55,
+     "y": 0.5
+    }
+   ]
+  }
+ ],
+ "sfx": [
+  {
+   "id": "pb-pop",
+   "start": 2.1,
+   "volume": 0.6
+  },
+  {
+   "id": "pb-whoosh_short",
+   "start": 0,
+   "volume": 0.6
+  }
+ ],
+ "cards": [],
+ "bgm": {
+  "cat": "beat",
+  "volume": 0.16,
+  "fadeOut": 1.5
+ },
+ "ducking": true,
+ "loudnorm": true
+}

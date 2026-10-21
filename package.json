@@ -1,0 +1,2 @@
+{ "name": "pbcut-wintest", "private": true, "type": "module",
+  "devDependencies": { "playwright": "1.63.0", "esbuild": "0.25.12" } }

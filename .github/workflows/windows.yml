@@ -1,0 +1,76 @@
+# PBCUT 윈도우 실기 검사: 릴리스에 올린 설치 파일을 실제 윈도우에 조용히 설치하고, 맥에서 돌리던 기능 검사를 설치본 그대로 돌린다.
+name: windows
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: '설치 파일이 붙은 릴리스 태그', required: true }
+      suites: { description: '돌릴 검사(쉼표)', required: false, default: 'winpath,core,pbedit,audio,playback,features,gap,pro,faceai' }
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      PBCUT_EXE: C:\PBCUT\PBCUT.exe
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: 환경
+        shell: pwsh
+        run: |
+          Get-ComputerInfo | Select-Object OsName, OsVersion, CsProcessors | Format-List
+          try { Get-WindowsFeature Server-Media-Foundation | Format-Table -AutoSize } catch { 'feature query n/a' }
+      - name: Media Foundation(영상 인코더) 켜기
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $f = Get-WindowsFeature Server-Media-Foundation
+          if (-not $f.Installed) { Install-WindowsFeature Server-Media-Foundation | Format-List }
+      - name: 설치 파일 받기·조용히 설치
+        shell: pwsh
+        run: |
+          gh release download "${{ inputs.tag }}" -p "*.exe" -D inst --repo "${{ github.repository }}"
+          $exe = Get-ChildItem inst\*.exe | Select-Object -First 1
+          Start-Process $exe.FullName -ArgumentList '/S','/D=C:\PBCUT' -Wait
+          Get-ChildItem C:\PBCUT | Select-Object Name, Length
+          Get-ChildItem C:\PBCUT\resources\bin -Recurse -Include *.exe | Select-Object FullName
+          & C:\PBCUT\resources\bin\ffmpeg.exe -hide_banner -encoders 2>$null | Select-String "aac|libx264|h264_mf|hevc_mf"
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright --version
+      - name: 검사
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force logs, test-media\out | Out-Null
+          node scripts/make-test-pbedit.mjs
+          $s = "${{ inputs.suites }}".Split(',')
+          $plan = [ordered]@{
+            winpath  = 'node scripts/verify-winpath.mjs'
+            core     = 'node scripts/verify.mjs'
+            pbedit   = 'node scripts/verify-pbedit.mjs test-media\ci_test.pbedit test-media\out\ci_test.mp4'
+            audio    = 'node scripts/verify-audio-fallback.mjs test-media\ci_test.pbedit'
+            playback = 'node scripts/verify-playback.mjs test-media\ci_test.pbedit C:\PBCUT\PBCUT.exe'
+            features = 'node scripts/verify-features.mjs'
+            gap      = 'node scripts/verify-gap.mjs'
+            pro      = 'node scripts/verify-pro.mjs'
+            faceai   = 'node scripts/verify-faceai.mjs'
+          }
+          $summary = @()
+          foreach ($k in $plan.Keys) {
+            if ($s -notcontains $k) { continue }
+            $t0 = Get-Date
+            cmd /c "$($plan[$k]) > logs\$k.log 2>&1"
+            $code = $LASTEXITCODE
+            $last = (Get-Content logs\$k.log -Tail 1)
+            $fails = (Select-String -Path logs\$k.log -Pattern '^FAIL' | ForEach-Object { $_.Line }) -join "`n"
+            $summary += "[$k] exit=$code $([int]((Get-Date)-$t0).TotalSeconds)s :: $last"
+            if ($fails) { $summary += $fails }
+          }
+          $summary | Tee-Object logs\SUMMARY.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            logs
+            test-media/out
