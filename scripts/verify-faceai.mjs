@@ -25,7 +25,7 @@ for (const f of [face, talking, side]) if (!existsSync(f)) throw new Error('테�
 // 얼굴 수치(MediaPipe 478점): 프레임마다 [시각, 입 벌림, 홍채 좌우 치우침, 눈 뜬 정도]
 const MEASURE = `
 import sys, json, numpy as np, imageio, mediapipe as mp
-import { root, launchOpts, vbin } from './lib/env.mjs';
+import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
 from mediapipe.tasks.python import vision, BaseOptions
 lm = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions(model_asset_path=sys.argv[1]), num_faces=1))
 r = imageio.get_reader(sys.argv[2]); fps = r.get_meta_data().get('fps', 25); rows = []
@@ -59,7 +59,7 @@ win.on('console', (m) => {
 await win.waitForSelector('.app');
 const S = (fn, arg) => win.evaluate(fn, arg);
 const paths = await S(() => window.api.paths()).catch(() => null);
-const userData = paths?.userData ?? join(process.env.HOME, 'Library/Application Support/PBCUT');
+const userData = paths?.userData ?? (process.platform === 'win32' ? join(process.env.APPDATA, 'PBCUT') : join(process.env.HOME, 'Library/Application Support/PBCUT'));
 const PY = join(userData, 'face-engine/venv/bin/python');
 const TASK = join(userData, 'face-engine/checkpoints/ditto_pytorch/aux_models/face_landmarker.task');
 const measure = (video) => JSON.parse(execFileSync(PY, [measurePy, TASK, video], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }).toString());
@@ -70,7 +70,7 @@ const hasAudio = (f) => execFileSync(vbin('ffprobe'), ['-v', 'error', '-show_ent
 const whisperOf = (f, lang) => {
   const w16 = join(out, 'faceai.16k.wav');
   execFileSync(FF, ['-v', 'error', '-y', '-i', f, '-ar', '16000', '-ac', '1', w16]);
-  const model = [join(userData, 'models', 'ggml-large-v3-turbo-q8_0.bin'), ...['ggml-large-v3-turbo-q8_0.bin', 'ggml-large-v3-turbo.bin'].map((m) => join(process.env.HOME, 'models/whisper', m))].find((p) => existsSync(p));
+  const model = [join(userData, 'models', 'ggml-large-v3-turbo-q8_0.bin'), join(userData, 'models', 'ggml-large-v3-turbo.bin')].find((p) => existsSync(p)) ?? whisperModel();
   return execFileSync(vbin('whisper-cli'), ['-m', model, '-f', w16, '-l', lang, '-nt'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().replace(/\s+/g, ' ').trim();
 };
 const t0 = Date.now();

@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 // 캡컷 대조(REA)로 새로 만든 기능 검증: 「되는가」가 아니라 「맞게 되는가」를 정답 아는 재료로 잰다.
 // 도형·차트·대본 편집·되풀이·AI 이모지·누끼 외곽선·영상 노이즈·정지 프레임·분할 화면·브랜드 키트·가사 자막·멀티캠·XML 가져오기·
 // 물체 오리기·입체 사진·6갈래 음원 분리·AI 자동 포장
@@ -54,7 +55,7 @@ const app = await electron.launch(launchOpts());
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(e.message));
-win.on('console', (m) => m.type() === 'error' && !/ERR_FILE_NOT_FOUND|favicon/.test(m.text()) && errors.push(m.text()));
+win.on('console', (m) => m.type() === 'error' && !/ERR_FILE_NOT_FOUND|favicon|odml\.pa\.googleapis/.test(m.text()) && errors.push(m.text()));
 await win.waitForSelector('.app');
 const S = (fn, arg) => win.evaluate(fn, arg);
 const PIX = `(async (pts) => {
@@ -316,7 +317,8 @@ if (want('multicam')) {
 
 // ---------- 12) XML 가져오기 ----------
 if (want('xml')) {
-  const url = (p) => 'file://localhost' + encodeURI(p);
+  // 프리미어처럼 file://localhost/… (윈도우는 file://localhost/D:/… — 경로 구분자 \ 도 URL 로 바르게)
+  const url = (p) => pathToFileURL(p).href.replace(/^file:\/\/\//, 'file://localhost/');
   const xml = `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE xmeml><xmeml version="5"><sequence><name>XML 테스트</name><rate><timebase>30</timebase><ntsc>FALSE</ntsc></rate>
 <media><video><format><samplecharacteristics><width>1920</width><height>1080</height></samplecharacteristics></format>
 <track><clipitem id="c1"><name>talk</name><start>0</start><end>90</end><in>30</in><out>120</out><file id="f1"><pathurl>${url(talk)}</pathurl></file></clipitem>

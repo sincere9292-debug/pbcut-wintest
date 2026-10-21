@@ -21,3 +21,19 @@ export function vbin(name) {
   }
   return join(base, file);
 }
+
+/** 앱이 받은 받아쓰기 모델(앱 데이터 폴더 → 옛 ~/models/whisper 순). 윈도우는 %APPDATA%\PBCUT, 맥은 Application Support */
+export function whisperModel() {
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const data = process.platform === 'win32' ? [join(process.env.APPDATA || '', 'PBCUT')] : [join(home, 'Library/Application Support/PBCUT'), join(home, 'Library/Application Support/Electron')];
+  const names = ['ggml-large-v3-turbo-q8_0.bin', 'ggml-large-v3-turbo.bin'];
+  const dirs = [...data.map((d) => join(d, 'models')), join(home, 'models', 'whisper')];
+  for (const d of dirs) for (const n of names) if (existsSync(join(d, n))) return join(d, n);
+  return undefined;
+}
+/** ffmpeg 로 평균 음량(dB) — 셸 없이(윈도우엔 /bin/sh·grep 이 없다) */
+import { spawnSync } from 'node:child_process';
+export function meanVolume(file) {
+  const r = spawnSync(vbin('ffmpeg'), ['-hide_banner', '-i', file, '-af', 'volumedetect', '-f', 'null', '-'], { encoding: 'utf8' });
+  return +((r.stderr || '').match(/mean_volume: (-?[\d.]+)/)?.[1] ?? -99);
+}

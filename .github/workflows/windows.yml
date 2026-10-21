@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: '설치 파일이 붙은 릴리스 태그', required: true }
-      suites: { description: '돌릴 검사(쉼표)', required: false, default: 'winpath,core,pbedit,audio,playback,features,gap,pro,faceai' }
+      suites: { description: '돌릴 검사(쉼표)', required: false, default: 'diag,winpath,xmlurl,core,pbedit,audio,playback,features,gap,pro,faceai' }
 jobs:
   test:
     runs-on: windows-latest
@@ -45,7 +45,9 @@ jobs:
           node scripts/make-test-pbedit.mjs
           $s = "${{ inputs.suites }}".Split(',')
           $plan = [ordered]@{
+            diag     = 'node scripts/diag-win.mjs test-media\ci_test.pbedit'
             winpath  = 'node scripts/verify-winpath.mjs'
+            xmlurl   = 'node scripts/verify-xmlurl.mjs'
             core     = 'node scripts/verify.mjs'
             pbedit   = 'node scripts/verify-pbedit.mjs test-media\ci_test.pbedit test-media\out\ci_test.mp4'
             audio    = 'node scripts/verify-audio-fallback.mjs test-media\ci_test.pbedit'

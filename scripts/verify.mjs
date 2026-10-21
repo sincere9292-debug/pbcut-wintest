@@ -19,7 +19,7 @@ const app = await electron.launch(launchOpts({ env: { ...process.env, ELECTRON_R
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(e.message));
-win.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+win.on('console', (m) => m.type() === 'error' && !/odml\.pa\.googleapis/.test(m.text()) && errors.push(m.text())); // MediaPipe 사용 기록 전송을 CSP 가 막은 것(무해, 오히려 맞음)
 await win.setViewportSize({ width: 1600, height: 1000 }).catch(() => {});
 await win.waitForSelector('.app', { timeout: 20000 });
 await win.screenshot({ path: join(shots, '01-empty.png') });
@@ -154,7 +154,7 @@ await S(async (path) => {
 }, outPath);
 ok('export: file written', existsSync(outPath), `${((Date.now() - te) / 1000).toFixed(1)}s`);
 if (existsSync(outPath)) {
-  const pr = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', outPath]).toString());
+  const pr = JSON.parse(execFileSync(vbin('ffprobe'), ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', outPath]).toString());
   const v = pr.streams.find((s) => s.codec_type === 'video');
   const a = pr.streams.find((s) => s.codec_type === 'audio');
   const projDur = await S(() => window.__hanra.useEditor.getState().duration());

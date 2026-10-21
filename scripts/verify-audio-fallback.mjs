@@ -4,7 +4,7 @@ import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { root, launchOpts, vbin } from './lib/env.mjs';
+import { root, launchOpts, vbin, meanVolume } from './lib/env.mjs';
 const [pbedit] = process.argv.slice(2);
 const app = await electron.launch(launchOpts());
 const win = await app.firstWindow();
@@ -30,8 +30,7 @@ for (const [name, rates] of cases) {
   let mean = -99;
   if (r === 'ok') {
     info = JSON.parse(probe(out));
-    const v = execFileSync('/bin/sh', ['-c', `"${vbin('ffmpeg')}" -hide_banner -i "${out}" -af volumedetect -f null - 2>&1 | grep mean_volume`]).toString();
-    mean = +(v.match(/mean_volume: (-?[\d.]+)/)?.[1] ?? -99);
+    mean = meanVolume(out);
   }
   const a = info.streams?.find((x) => x.codec_type === 'audio');
   const dur = +(info.format?.duration ?? 0);

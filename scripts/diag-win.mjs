@@ -1,0 +1,86 @@
+// 윈도우 실기 진단(검사가 아니라 기록): 미리보기 재생 중 영상 요소 상태, 받아쓰기 원문, 6갈래 분리 오류, 음성 목록
+import { _electron as electron } from 'playwright';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
+const [pbedit] = process.argv.slice(2);
+const log = (...a) => console.log(...a);
+const app = await electron.launch(launchOpts());
+app.process().stdout?.on('data', (d) => process.stdout.write('[main] ' + d));
+app.process().stderr?.on('data', (d) => process.stdout.write('[main!] ' + d));
+const win = await app.firstWindow();
+win.on('console', (m) => log(`[renderer:${m.type()}] ${m.text().slice(0, 300)}`));
+win.on('pageerror', (e) => log('[pageerror]', e.message));
+await win.waitForSelector('.app');
+
+log('== 1) 미리보기 재생 상태');
+await win.evaluate((p) => window.__hanra.openPath(p), pbedit);
+await win.waitForTimeout(2000);
+const states = await win.evaluate(async () => {
+  const h = window.__hanra;
+  const st = h.useEditor.getState();
+  st.setTime(0);
+  await new Promise((r) => setTimeout(r, 800));
+  const c = document.querySelector('.stage canvas');
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const out = [];
+  const snap = (tag) => {
+    const pl = h.player;
+    const vids = [...(pl?.videos?.entries?.() ?? [])].map(([k, e]) => {
+      const v = e.el;
+      return `${k.slice(-6)} rs=${v.readyState} ns=${v.networkState} err=${v.error?.code ?? '-'}:${v.error?.message ?? ''} t=${v.currentTime.toFixed(2)} p=${v.paused} seek=${e.seeking} clip=${(e.clipId || '').slice(-4)} w=${v.videoWidth}`;
+    });
+    const d = g.getImageData(c.width / 2, c.height / 2, 1, 1).data;
+    out.push(`${tag} t=${h.useEditor.getState().time.toFixed(2)} luma=${Math.round((d[0] + d[1] + d[2]) / 3)} | ${vids.join(' || ')}`);
+  };
+  snap('start');
+  st.setPlaying(true);
+  for (let i = 0; i < 34; i++) {
+    await new Promise((r) => setTimeout(r, 200));
+    snap('play');
+  }
+  h.useEditor.getState().setPlaying(false);
+  await new Promise((r) => setTimeout(r, 1200));
+  snap('paused');
+  return out;
+});
+states.forEach((s) => log(s));
+
+log('== 2) 받아쓰기 원문(whisper)');
+const model = whisperModel();
+log('model', model);
+const w16 = join(root, 'test-media', 'out', 'diag16k.wav');
+spawnSync(vbin('ffmpeg'), ['-v', 'error', '-y', '-i', join(root, 'test-media', 'speech.wav'), '-ar', '16000', '-ac', '1', w16]);
+const ver = spawnSync(vbin('whisper-cli'), ['--version'], { encoding: 'utf8' });
+log('version', (ver.stdout + ver.stderr).trim().slice(0, 200));
+if (model) {
+  const vad = join(root, '..', 'x');
+  for (const extra of [[], ['-nfa', '-dtw', 'large.v3.turbo']]) {
+    const r = spawnSync(vbin('whisper-cli'), ['-m', model, '-f', w16, '-l', 'ko', '-nt', ...extra], { encoding: 'utf8' });
+    log(`args ${extra.join(' ') || '(기본)'} → code ${r.status}: ${(r.stdout || '').replace(/\s+/g, ' ').trim().slice(0, 300)}`);
+    if (r.status) log('stderr', (r.stderr || '').slice(-600));
+  }
+}
+
+log('== 3) 6갈래 분리 오류');
+const stems = await win.evaluate(async (p) => {
+  try {
+    const r = await window.api.separateStems6('diag-stems', p);
+    return 'ok ' + JSON.stringify(r).slice(0, 300);
+  } catch (e) {
+    return 'ERR ' + String(e.message).slice(0, 1500);
+  }
+}, join(root, 'test-media', 'pro', 'song.wav'));
+log(stems);
+
+log('== 4) 음성 목록·TTS');
+const voices = await win.evaluate(async () => {
+  try {
+    const v = await window.api.voices();
+    return JSON.stringify(v);
+  } catch (e) {
+    return 'ERR ' + e.message;
+  }
+});
+log('voices', voices);
+await app.close();

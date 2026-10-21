@@ -3,7 +3,7 @@ import { _electron as electron } from 'playwright';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { root, launchOpts, vbin } from './lib/env.mjs';
+import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
 
 const media = join(root, 'test-media');
 const fx = join(media, 'pro');
@@ -587,7 +587,7 @@ ok('AI writer: ≥3 Korean hook titles', mt.hooks.length >= 3 && mt.hooks.every(
 const whisperOf = (wav, lang) => {
   const w16 = wav + '.16k.wav';
   execFileSync(FF, ['-v', 'error', '-y', '-i', wav, '-ar', '16000', '-ac', '1', w16]);
-  const model = ['ggml-large-v3-turbo-q8_0.bin', 'ggml-large-v3-turbo.bin'].map((m) => join(process.env.HOME, 'models/whisper', m)).find((p) => existsSync(p));
+  const model = whisperModel();
   return execFileSync(vbin('whisper-cli'), ['-m', model, '-f', w16, '-l', lang, '-nt'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().replace(/\s+/g, ' ').trim();
 };
 const tts = await S(async () => ({
