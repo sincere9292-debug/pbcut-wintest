@@ -77,7 +77,10 @@ ok('silence cut: pieces are contiguous', main.every((c, i) => i === 0 || Math.ab
 const caps2 = await S(() => window.__hanra.useEditor.getState().project.tracks.flatMap((t) => t.clips.filter((c) => c.type === 'text' && c.caption).map((c) => ({ text: c.text, start: c.start }))));
 const second = caps2.find((c) => c.text.includes('무릎'));
 const late = caps2.find((c) => c.text.includes('맞춰'));
-ok('silence cut: captions rippled with the cut', second && Math.abs(second.start - main[0].dur) < 0.35 && late && late.start < 4.2, JSON.stringify(caps2.map((c) => [c.text, c.start.toFixed(2)])) + ' cut@' + main[0].dur.toFixed(2));
+// 컷 뒤 첫 자막이 컷 지점에 붙고(±0.35초), 뒤 자막도 잘린 만큼 앞당겨졌는가(자르기 전 위치 - 잘린 길이 근처).
+// 단어 시각은 받아쓰기 기기(맥 Metal·윈도우 CPU)마다 0.3초 안팎 달라 절대 시각(4.2초) 대신 「잘린 만큼 옮겨졌나」로 본다
+const lateBefore = caps.find((c) => c.text.includes('맞춰'))?.start;
+ok('silence cut: captions rippled with the cut', second && Math.abs(second.start - main[0].dur) < 0.35 && late && lateBefore != null && Math.abs(late.start - (lateBefore - (before - mainLen))) < 0.35, JSON.stringify(caps2.map((c) => [c.text, c.start.toFixed(2)])) + ' cut@' + main[0].dur.toFixed(2));
 
 // 5) 편집: 텍스트, 음악(배경음 트랙), 전환, 효과, 필터, 키프레임, 분할, 실행 취소
 const edit = await S(() => {
