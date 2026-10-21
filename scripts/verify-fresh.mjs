@@ -4,7 +4,7 @@ import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, cpSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { root } from './lib/env.mjs';
+import { root, vbin } from './lib/env.mjs';
 const work = process.argv[2];
 const dmg = join(root, `release/PBCUT-${JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version}-arm64.dmg`);
 rmSync(work, { recursive: true, force: true });
@@ -45,7 +45,7 @@ const r = await win.evaluate(async ({ src, out }) => {
 console.log({ ...r, secs: ((Date.now() - t0) / 1000).toFixed(0) });
 const model = join(paths.userData, 'models/ggml-large-v3-turbo-q8_0.bin');
 console.log('model in userData', existsSync(model), 'no .part left', !existsSync(model + '.part'));
-console.log('export', existsSync(out) ? execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out], { encoding: 'utf8' }).trim() + 's' : 'missing');
+console.log('export', existsSync(out) ? execFileSync(vbin('ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out], { encoding: 'utf8' }).trim() + 's' : 'missing');
 // 다른 사람 맥에서 처음 쓰는 고급 기능: 라이브러리·음악 받기·보컬 분리(모델 다운로드+네이티브 런타임)·번역(모델 다운로드)
 const extra = await win.evaluate(async (mix) => {
   const r = {};

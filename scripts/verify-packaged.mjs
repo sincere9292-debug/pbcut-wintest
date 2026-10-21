@@ -3,7 +3,7 @@ import { _electron as electron } from 'playwright';
 import { existsSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { root } from './lib/env.mjs';
+import { root, vbin } from './lib/env.mjs';
 const exe = join(root, 'release/mac-arm64/PBCUT.app/Contents/MacOS/PBCUT');
 const app = await electron.launch({ executablePath: exe, args: [] });
 const win = await app.firstWindow();
@@ -30,7 +30,7 @@ const r = await win.evaluate(async ({ src, out }) => {
   }
 }, { src: join(root, 'test-media/talk_landscape.mp4'), out });
 console.log('captions', r.caps, 'export', r.err ?? 'ok');
-if (existsSync(out)) console.log(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'compact', out]).toString().trim());
+if (existsSync(out)) console.log(execFileSync(vbin('ffprobe'), ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration', '-of', 'compact', out]).toString().trim());
 console.log('errors', errors.length ? errors : 'none');
 await app.close();
 process.exit(r.err || !r.caps || errors.length ? 1 : 0);

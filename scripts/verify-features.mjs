@@ -180,11 +180,11 @@ const expErr = await S(async (path) => {
 }, outPath);
 ok('export 1080p with bg removal, chroma, reverse, speed', !expErr && existsSync(outPath), expErr ?? `${((Date.now() - te) / 1000).toFixed(1)}s`);
 if (existsSync(outPath)) {
-  const pr = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', outPath]).toString());
+  const pr = JSON.parse(execFileSync(vbin('ffprobe'), ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', outPath]).toString());
   const v = pr.streams.find((s) => s.codec_type === 'video');
   ok('export: 1080x1920', v.width === 1080 && v.height === 1920, `${v.width}x${v.height}`);
-  for (const t of [0.5, 2, 4]) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(t), '-i', outPath, '-frames:v', '1', '-vf', 'scale=270:-1', join(out, `feat_${t}.png`)]);
-  const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', outPath, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString();
+  for (const t of [0.5, 2, 4]) execFileSync(vbin('ffmpeg'), ['-y', '-loglevel', 'error', '-ss', String(t), '-i', outPath, '-frames:v', '1', '-vf', 'scale=270:-1', join(out, `feat_${t}.png`)]);
+  const vol = spawnSync(vbin('ffmpeg'), ['-hide_banner', '-i', outPath, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString();
   const lufs = vol.match(/I:\s+(-?[\d.]+) LUFS/g)?.pop();
   ok('export: audio present and normalized', lufs && Math.abs(parseFloat(lufs.replace(/[^-\d.]/g, '')) + 14) < 2.5, lufs);
 }

@@ -66,10 +66,10 @@ const err = await S(async (path) => {
 const secs = (Date.now() - t) / 1000;
 log('export', err ?? `${secs.toFixed(1)}s for ${info.dur.toFixed(1)}s video (${(info.dur / secs).toFixed(2)}x realtime)`);
 if (existsSync(outPath)) {
-  log(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration,size', '-of', 'compact', outPath]).toString().trim());
-  const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', outPath, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString();
+  log(execFileSync(vbin('ffprobe'), ['-v', 'error', '-show_entries', 'stream=codec_name,width,height:format=duration,size', '-of', 'compact', outPath]).toString().trim());
+  const vol = spawnSync(vbin('ffmpeg'), ['-hide_banner', '-i', outPath, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString();
   log('loudness', vol.match(/I:\s+(-?[\d.]+) LUFS/g)?.pop());
-  for (const tt of [5, 30]) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(tt), '-i', outPath, '-frames:v', '1', '-vf', 'scale=360:-1', join(out, `real_export_${tt}.png`)]);
+  for (const tt of [5, 30]) execFileSync(vbin('ffmpeg'), ['-y', '-loglevel', 'error', '-ss', String(tt), '-i', outPath, '-frames:v', '1', '-vf', 'scale=360:-1', join(out, `real_export_${tt}.png`)]);
 }
 log('errors', errors.length ? errors.slice(0, 5) : 'none');
 await app.close();

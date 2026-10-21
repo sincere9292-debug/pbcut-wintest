@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: '설치 파일이 붙은 릴리스 태그', required: true }
-      suites: { description: '돌릴 검사(쉼표)', required: false, default: 'diag,winpath,xmlurl,core,pbedit,audio,playback,features,gap,pro,faceai' }
+      suites: { description: '돌릴 검사(쉼표)', required: false, default: 'winpath,xmlurl,core,diag,pbedit,audio,playback,features,gap,pro,faceai' }
 jobs:
   test:
     runs-on: windows-latest
@@ -36,6 +36,13 @@ jobs:
           Get-ChildItem C:\PBCUT | Select-Object Name, Length
           Get-ChildItem C:\PBCUT\resources\bin -Recurse -Include *.exe | Select-Object FullName
           & C:\PBCUT\resources\bin\ffmpeg.exe -hide_banner -encoders 2>$null | Select-String "aac|libx264|h264_mf|hevc_mf"
+      - name: 비교용 whisper v1.9.1(맥과 같은 버전)
+        shell: pwsh
+        run: |
+          gh release download v1.9.1 --repo ggml-org/whisper.cpp -p whisper-bin-x64.zip -D w191
+          Expand-Archive w191\whisper-bin-x64.zip -DestinationPath w191
+          $e = Get-ChildItem w191 -Recurse -Filter whisper-cli.exe | Select-Object -First 1
+          "WHISPER_ALT=$($e.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
       - run: npm install --no-audit --no-fund
       - run: npx playwright --version
       - name: 검사
@@ -45,10 +52,10 @@ jobs:
           node scripts/make-test-pbedit.mjs
           $s = "${{ inputs.suites }}".Split(',')
           $plan = [ordered]@{
-            diag     = 'node scripts/diag-win.mjs test-media\ci_test.pbedit'
             winpath  = 'node scripts/verify-winpath.mjs'
             xmlurl   = 'node scripts/verify-xmlurl.mjs'
             core     = 'node scripts/verify.mjs'
+            diag     = 'node scripts/diag-win.mjs test-media\ci_test.pbedit'
             pbedit   = 'node scripts/verify-pbedit.mjs test-media\ci_test.pbedit test-media\out\ci_test.mp4'
             audio    = 'node scripts/verify-audio-fallback.mjs test-media\ci_test.pbedit'
             playback = 'node scripts/verify-playback.mjs test-media\ci_test.pbedit C:\PBCUT\PBCUT.exe'

@@ -640,7 +640,9 @@ const exp = await S(async ({ out }) => {
 }, { out });
 const probe = (f) => JSON.parse(execFileSync(vbin('ffprobe'), ['-v', 'error', '-print_format', 'json', '-show_streams', '-show_format', f]).toString());
 const ph = exp.hevc === 'ok' ? probe(join(out, 'pro-hevc.mp4')) : null;
-ok('export HEVC mp4', ph && ph.streams.some((s) => s.codec_name === 'hevc') && Math.abs(+ph.format.duration - 3) < 0.15, exp.hevc === 'ok' ? `${ph.format.duration}s` : exp.hevc);
+// HEVC 인코더가 없는 PC(윈도우 서버·일부 노트북)는 내보내기 전에 「H.264 로 바꿔 주세요」 안내가 나오면 정상
+const noHevc = exp.hevc !== 'ok' && /HEVC 인코딩을 할 수 없습니다/.test(exp.hevc);
+ok(noHevc ? 'export HEVC: this PC has no HEVC encoder → clear guidance shown (skip)' : 'export HEVC mp4', noHevc || (ph && ph.streams.some((s) => s.codec_name === 'hevc') && Math.abs(+ph.format.duration - 3) < 0.15), exp.hevc === 'ok' ? `${ph.format.duration}s` : exp.hevc);
 const pm = probe(join(out, 'pro.mp3'));
 ok('export MP3', pm.streams[0].codec_name === 'mp3' && Math.abs(+pm.format.duration - 3) < 0.15, pm.format.duration);
 const pg = probe(join(out, 'pro.gif'));

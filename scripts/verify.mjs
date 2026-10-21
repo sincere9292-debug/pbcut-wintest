@@ -162,11 +162,11 @@ if (existsSync(outPath)) {
   ok('export: aac audio stream', a?.codec_name === 'aac');
   ok('export: duration matches timeline', Math.abs(Number(pr.format.duration) - projDur) < 0.25, `${pr.format.duration} vs ${projDur.toFixed(2)}`);
   // 프레임 하나를 뽑아 검정이 아닌지
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', '2', '-i', outPath, '-frames:v', '1', join(out, 'frame2s.png')]);
-  const lum = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', join(out, 'frame2s.png'), '-vf', 'signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] });
-  const vol = spawnSync('ffmpeg', ['-hide_banner', '-i', outPath, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString();
+  execFileSync(vbin('ffmpeg'), ['-y', '-loglevel', 'error', '-ss', '2', '-i', outPath, '-frames:v', '1', join(out, 'frame2s.png')]);
+  const lum = execFileSync(vbin('ffmpeg'), ['-loglevel', 'error', '-i', join(out, 'frame2s.png'), '-vf', 'signalstats,metadata=print:key=lavfi.signalstats.YAVG', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const vol = spawnSync(vbin('ffmpeg'), ['-hide_banner', '-i', outPath, '-af', 'ebur128', '-f', 'null', '-']).stderr.toString();
   void lum;
-  const stats = execFileSync('ffmpeg', ['-hide_banner', '-i', outPath, '-vf', 'signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-', '-frames:v', '60', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+  const stats = execFileSync(vbin('ffmpeg'), ['-hide_banner', '-i', outPath, '-vf', 'signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-', '-frames:v', '60', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();
   const yavg = [...stats.matchAll(/YAVG=([\d.]+)/g)].map((m) => +m[1]);
   ok('export: frames are not black', yavg.length > 0 && Math.max(...yavg) > 30, `max YAVG ${Math.max(...yavg).toFixed(1)}`);
   const lufs = (stats + vol).match(/I:\s+(-?[\d.]+) LUFS/g)?.pop();

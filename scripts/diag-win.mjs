@@ -54,11 +54,17 @@ spawnSync(vbin('ffmpeg'), ['-v', 'error', '-y', '-i', join(root, 'test-media', '
 const ver = spawnSync(vbin('whisper-cli'), ['--version'], { encoding: 'utf8' });
 log('version', (ver.stdout + ver.stderr).trim().slice(0, 200));
 if (model) {
-  const vad = join(root, '..', 'x');
-  for (const extra of [[], ['-nfa', '-dtw', 'large.v3.turbo']]) {
-    const r = spawnSync(vbin('whisper-cli'), ['-m', model, '-f', w16, '-l', 'ko', '-nt', ...extra], { encoding: 'utf8' });
-    log(`args ${extra.join(' ') || '(기본)'} → code ${r.status}: ${(r.stdout || '').replace(/\s+/g, ' ').trim().slice(0, 300)}`);
-    if (r.status) log('stderr', (r.stderr || '').slice(-600));
+  const vadModel = join(process.env.PBCUT_EXE ? join(process.env.PBCUT_EXE, '..', 'resources') : join(root, 'vendor'), 'models', 'ggml-silero-v5.1.2.bin');
+  log('vad model', vadModel);
+  const exes = [['앱(설치본)', vbin('whisper-cli')], ...(process.env.WHISPER_ALT ? [['v1.9.1', process.env.WHISPER_ALT]] : [])];
+  for (const [label, exe] of exes) {
+    const v = spawnSync(exe, ['--version'], { encoding: 'utf8' });
+    log(`--- ${label}: ${(v.stdout + v.stderr).trim().slice(0, 80)}`);
+    for (const extra of [[], ['-nfa', '-dtw', 'large.v3.turbo'], ['--vad', '-vm', vadModel], ['-nfa', '-dtw', 'large.v3.turbo', '-ml', '0', '-pp', '--vad', '-vm', vadModel]]) {
+      const r = spawnSync(exe, ['-m', model, '-f', w16, '-l', 'ko', '-nt', ...extra], { encoding: 'utf8' });
+      log(`args ${extra.join(' ') || '(기본)'} → code ${r.status}: ${(r.stdout || '').replace(/\s+/g, ' ').trim().slice(0, 300)}`);
+      if (r.status) log('stderr', (r.stderr || '').slice(-600));
+    }
   }
 }
 
@@ -83,4 +89,14 @@ const voices = await win.evaluate(async () => {
   }
 });
 log('voices', voices);
+const tts = await win.evaluate(async () => {
+  try {
+    // 영어 윈도우(검사 PC)엔 한국어 목소리가 없을 수 있어 아무 설치된 목소리로 장치 자체를 확인
+    const p = await window.api.tts('PBCUT voice test. 피지컬뷰티.', 'Microsoft David Desktop', 175);
+    return 'ok ' + p;
+  } catch (e) {
+    return 'ERR ' + e.message;
+  }
+});
+log('tts', tts);
 await app.close();

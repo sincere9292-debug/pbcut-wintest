@@ -7,6 +7,7 @@ import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
 
 const fx = join(root, 'test-media', 'pro');
 const out = join(root, 'test-media', 'out');
@@ -25,7 +26,6 @@ for (const f of [face, talking, side]) if (!existsSync(f)) throw new Error('테�
 // 얼굴 수치(MediaPipe 478점): 프레임마다 [시각, 입 벌림, 홍채 좌우 치우침, 눈 뜬 정도]
 const MEASURE = `
 import sys, json, numpy as np, imageio, mediapipe as mp
-import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
 from mediapipe.tasks.python import vision, BaseOptions
 lm = vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions(model_asset_path=sys.argv[1]), num_faces=1))
 r = imageio.get_reader(sys.argv[2]); fps = r.get_meta_data().get('fps', 25); rows = []
