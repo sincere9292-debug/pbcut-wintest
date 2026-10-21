@@ -2,6 +2,7 @@
 import { _electron as electron } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
 const [pbedit] = process.argv.slice(2);
 const log = (...a) => console.log(...a);
@@ -60,11 +61,14 @@ if (model) {
   for (const [label, exe] of exes) {
     const v = spawnSync(exe, ['--version'], { encoding: 'utf8' });
     log(`--- ${label}: ${(v.stdout + v.stderr).trim().slice(0, 80)}`);
-    for (const extra of [[], ['-nfa', '-dtw', 'large.v3.turbo'], ['--vad', '-vm', vadModel], ['-nfa', '-dtw', 'large.v3.turbo', '-ml', '0', '-pp', '--vad', '-vm', vadModel]]) {
+    const combos = [[], ['-nfa', '-dtw', 'large.v3.turbo'], ['-dtw', 'large.v3.turbo'], ['-fa', '-dtw', 'large.v3.turbo'], ['-nfa', '-dtw', 'large.v3.turbo', '-t', '1'], ['-nfa', '-dtw', 'large.v3.turbo', '-ng'], ['-nfa', '-dtw', 'large.v3.turbo', '-ojf', '-of', w16 + '.dtw']];
+    for (const extra of combos) {
       const r = spawnSync(exe, ['-m', model, '-f', w16, '-l', 'ko', '-nt', ...extra], { encoding: 'utf8' });
-      log(`args ${extra.join(' ') || '(기본)'} → code ${r.status}: ${(r.stdout || '').replace(/\s+/g, ' ').trim().slice(0, 300)}`);
-      if (r.status) log('stderr', (r.stderr || '').slice(-600));
+      log(`args ${extra.join(' ') || '(기본)'} → code ${r.status}: ${(r.stdout || '').replace(/\s+/g, ' ').trim().slice(0, 200)}`);
+      const err = (r.stderr || '').split(/\r?\n/).filter((l) => /dtw|DTW|aheads|error|fail|warn|flash|system_info|backend|n_threads/i.test(l)).slice(-12).join(' | ');
+      log('   stderr:', err.slice(0, 1200));
     }
+    if (existsSync(w16 + '.dtw.json')) log('dtw json head:', readFileSync(w16 + '.dtw.json', 'utf8').slice(0, 800));
   }
 }
 
