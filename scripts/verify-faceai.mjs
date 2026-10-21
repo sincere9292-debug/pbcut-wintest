@@ -60,7 +60,7 @@ await win.waitForSelector('.app');
 const S = (fn, arg) => win.evaluate(fn, arg);
 const paths = await S(() => window.api.paths()).catch(() => null);
 const userData = paths?.userData ?? (process.platform === 'win32' ? join(process.env.APPDATA, 'PBCUT') : join(process.env.HOME, 'Library/Application Support/PBCUT'));
-const PY = join(userData, 'face-engine/venv/bin/python');
+const PY = process.platform === 'win32' ? join(userData, 'face-engine', 'venv', 'Scripts', 'python.exe') : join(userData, 'face-engine/venv/bin/python');
 const TASK = join(userData, 'face-engine/checkpoints/ditto_pytorch/aux_models/face_landmarker.task');
 const measure = (video) => JSON.parse(execFileSync(PY, [measurePy, TASK, video], { stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 }).toString());
 const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);

@@ -17,7 +17,7 @@ const app = await electron.launch(launchOpts());
 const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(e.message));
-win.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+win.on('console', (m) => m.type() === 'error' && !/odml\.pa\.googleapis/.test(m.text()) && errors.push(m.text()));
 await win.waitForSelector('.app');
 const t0 = Date.now();
 const r = await win.evaluate(async (path) => {
