@@ -68,6 +68,8 @@ jobs:
             gap      = 'node scripts/verify-gap.mjs'
             pro      = 'node scripts/verify-pro.mjs'
             faceai   = 'node scripts/verify-faceai.mjs'
+            captime  = 'node scripts/verify-captime.mjs'
+            captalk  = 'node scripts/verify-captime.mjs test-media\talk_landscape.mp4'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {
