@@ -69,6 +69,7 @@ jobs:
             pro      = 'node scripts/verify-pro.mjs'
             faceai   = 'node scripts/verify-faceai.mjs'
             captime  = 'node scripts/verify-captime.mjs'
+            update   = 'node scripts/verify-update.mjs'
             captalk  = 'node scripts/verify-captime.mjs test-media\talk_landscape.mp4'
           }
           $summary = @()
