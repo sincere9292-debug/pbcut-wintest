@@ -70,6 +70,7 @@ jobs:
             faceai   = 'node scripts/verify-faceai.mjs'
             captime  = 'node scripts/verify-captime.mjs'
             update   = 'node scripts/verify-update.mjs'
+            caplang  = 'node scripts/verify-caption-lang.mjs'
             marquee  = 'node scripts/verify-marquee.mjs test-media\ci_test.pbedit'
             captalk  = 'node scripts/verify-captime.mjs test-media\talk_landscape.mp4'
           }
