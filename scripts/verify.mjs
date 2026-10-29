@@ -17,6 +17,11 @@ const ok = (name, cond, detail = '') => {
 
 const app = await electron.launch(launchOpts({ env: { ...process.env, ELECTRON_RENDERER_URL: '' } }));
 const win = await app.firstWindow();
+// 느린 PC 흉내(윈도우 CI 처럼 GPU 없는 환경에서만 드러나는 문제 재현용): PBCUT_CPU_THROTTLE=6
+if (process.env.PBCUT_CPU_THROTTLE) {
+  const cdp = await win.context().newCDPSession(win);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: +process.env.PBCUT_CPU_THROTTLE });
+}
 const errors = [];
 win.on('pageerror', (e) => errors.push(e.message));
 win.on('console', (m) => m.type() === 'error' && !/odml\.pa\.googleapis/.test(m.text()) && errors.push(m.text())); // MediaPipe 사용 기록 전송을 CSP 가 막은 것(무해, 오히려 맞음)
@@ -139,7 +144,15 @@ const lumaAt = () => S(() => {
   for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
   return sum / (d.length / 4) / 3;
 });
-ok('preview: frame visible after pause', (await lumaAt()) > 20, `luma ${(await lumaAt()).toFixed(1)}`);
+// 정지한 실제 시각(정지 버튼을 누르는 동안에도 시계가 간다 — 윈도우 CI 는 시계가 빨리 가서 영상 끝(8.66초)을 넘겨 멈추기도 했다.
+// 영상이 없는 구간이면 검정이 맞으므로, 그때는 첫 조각 안으로 돌아가 정지 화면을 본다)
+const tStop = await S(() => window.__hanra.useEditor.getState().time);
+const vidEnd = await S(() => Math.max(...window.__hanra.useEditor.getState().project.tracks.find((t) => t.role === 'main').clips.map((c) => c.start + c.duration)));
+if (tStop >= vidEnd - 0.05) {
+  await S(() => window.__hanra.useEditor.getState().setTime(2.4));
+  await win.waitForTimeout(1200);
+}
+ok('preview: frame visible after pause', (await lumaAt()) > 20, `luma ${(await lumaAt()).toFixed(1)} · 정지 ${tStop.toFixed(2)}s / 영상 끝 ${vidEnd.toFixed(2)}s${tStop >= vidEnd - 0.05 ? ' → 영상 밖이라 2.4초에서 확인' : ''}`);
 await S(() => window.__hanra.useEditor.getState().setTime(5.2));
 await win.waitForTimeout(1200);
 ok('preview: frame visible after seeking into the 2nd piece', (await lumaAt()) > 20, `luma ${(await lumaAt()).toFixed(1)}`);
