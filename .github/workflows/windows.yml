@@ -75,6 +75,7 @@ jobs:
             captalk  = 'node scripts/verify-captime.mjs test-media\talk_landscape.mp4'
             multilang = 'node scripts/verify-multilang.mjs'
             stickers2 = 'node scripts/verify-stickers2.mjs'
+            library  = 'node scripts/verify-library.mjs'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {
