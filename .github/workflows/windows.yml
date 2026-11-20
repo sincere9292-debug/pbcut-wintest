@@ -54,6 +54,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force logs, test-media\out | Out-Null
           node scripts/make-test-pbedit.mjs
+          node scripts/make-phone-pbedit.mjs
           $s = "${{ inputs.suites }}".Split(',')
           $plan = [ordered]@{
             winpath  = 'node scripts/verify-winpath.mjs'
@@ -77,6 +78,8 @@ jobs:
             stickers2 = 'node scripts/verify-stickers2.mjs'
             library  = 'node scripts/verify-library.mjs'
             pause    = 'node scripts/diag-pause.mjs'
+            phonehdr = 'node scripts/verify-pbedit.mjs test-media\phone_hdr.pbedit test-media\out\폰_HDR.mp4'
+            phonehevc = 'node scripts/verify-pbedit.mjs test-media\phone_hevc.pbedit test-media\out\폰_HEVC.mp4'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {
