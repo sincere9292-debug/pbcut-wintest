@@ -79,6 +79,7 @@ jobs:
             library  = 'node scripts/verify-library.mjs'
             pause    = 'node scripts/diag-pause.mjs'
             phonehdr = 'node scripts/verify-pbedit.mjs test-media\phone_hdr.pbedit test-media\out\폰_HDR.mp4'
+            decode   = 'node scripts/verify-decode-fallback.mjs test-media\phone_hdr.pbedit'
             phonehevc = 'node scripts/verify-pbedit.mjs test-media\phone_hevc.pbedit test-media\out\폰_HEVC.mp4'
           }
           $summary = @()
