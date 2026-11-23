@@ -295,7 +295,7 @@ if (want('case')) {
     return bands;
   };
   const edges = async (align) => {
-    await upd(id, { text: 'AA BBBBBBB CC DDDD EE FFFFFFF GG HHHH II JJJJJJ KK LLL MM NNNNN OO', textCase: 'none', style: { ...(await S((id) => window.__hanra.useEditor.getState().find(id).clip.style, id)), letterSpacing: 0, size: 0.07, maxWidth: 0.45, align } });
+    await upd(id, { text: 'AA BBB CC DDDD EE FFF GG HHHH II JJJ KK LLL MM NNN OO PP QQQ RR', textCase: 'none', style: { ...(await S((id) => window.__hanra.useEditor.getState().find(id).clip.style, id)), letterSpacing: 0, size: 0.07, maxWidth: 0.45, align } });
     const all = await probe(WHITE);
     const res = [];
     for (const [y0, y1] of lineBands(all.rows)) {
