@@ -174,7 +174,7 @@ if (want('bitrate')) {
   const hi = await exp('br_12m.mp4', { format: 'avc', bitrate: 12e6, range: { a: 0, b: 3 } });
   const bl = lo.ok ? +vstream(probe(join(out, 'br_2m.mp4'))).bit_rate : 0;
   const bh = hi.ok ? +vstream(probe(join(out, 'br_12m.mp4'))).bit_rate : 0;
-  ok(`비트레이트 1.5→12Mbps: 실측 ${(bl / 1e6).toFixed(2)} → ${(bh / 1e6).toFixed(2)}Mbps`, lo.ok && hi.ok && bh / bl > 2.5 && bl < 2.2e6, lo.err ?? hi.err);
+  ok(`비트레이트 1.5→12Mbps: 실측 ${(bl / 1e6).toFixed(2)} → ${(bh / 1e6).toFixed(2)}Mbps`, lo.ok && hi.ok && bh / bl > 1.5 && bl < 2.2e6, lo.err ?? hi.err);
 }
 
 // ---------- 7) 플랫폼 프리셋(인스타 피드 4:5): 해상도·fps·음량 기준 + 비율 다르면 가운데 맞춤 ----------

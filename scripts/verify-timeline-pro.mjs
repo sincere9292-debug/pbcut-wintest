@@ -198,6 +198,9 @@ if (want('trim')) {
 
   // ----- 실제 화면 조작(도구 버튼 + 마우스 드래그) -----
   const drag = async (sel, dx, which = 'center') => {
+    // 창이 작게 열리면(윈도우 CI) 타임라인이 낮아 메인 트랙이 화면 밖 — 먼저 그 클립이 보이게 스크롤
+    await win.$eval(sel, (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await win.waitForTimeout(150);
     const box = await (await win.$(sel)).boundingBox();
     const x = which === 'left' ? box.x + 3 : which === 'right' ? box.x + box.width - 3 : box.x + box.width / 2;
     const y = box.y + box.height / 2;

@@ -308,7 +308,7 @@ if (want('case')) {
   const cen = await edges('center');
   const jus = await edges('justify');
   const spread = (e) => Math.max(...e.slice(0, -1).map((v) => v[0])) - Math.min(...e.slice(0, -1).map((v) => v[0])) + (Math.max(...e.slice(0, -1).map((v) => v[1])) - Math.min(...e.slice(0, -1).map((v) => v[1])));
-  ok('align justify: every line but the last starts and ends on the same edges (centre-aligned lines do not)', jus.length >= 3 && spread(jus) < 0.012 && spread(cen) > 0.03, `${jus.length} lines · justify ${spread(jus).toFixed(4)} vs center ${spread(cen).toFixed(4)}`);
+  ok('align justify: every line but the last starts and ends on the same edges (centre-aligned lines do not)', jus.length >= 3 && spread(jus) < 0.012 && spread(cen) > 0.03, `${jus.length} lines · justify ${spread(jus).toFixed(4)} vs center ${spread(cen).toFixed(4)} · J ${JSON.stringify(jus.map((v) => v.map((x) => +x.toFixed(3))))} · C ${JSON.stringify(cen.map((v) => v.map((x) => +x.toFixed(3))))}`);
 }
 
 // ================================================================ 5) 저장·불러오기 · 내보내기 일치

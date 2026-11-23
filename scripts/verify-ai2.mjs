@@ -462,7 +462,7 @@ if (want('phone')) {
     const qrPng = join(out, 'phone-qr.png');
     writeFileSync(qrPng, Buffer.from(decoded.png.split(',')[1], 'base64'));
     try {
-      qrText = execFileSync(join(root, 'vendor', 'bin', process.platform === 'win32' ? 'uv.exe' : 'uv'), ['run', '-q', '--with', 'opencv-python-headless', 'python', '-c', `import cv2;print(cv2.QRCodeDetector().detectAndDecode(cv2.imread(r"${qrPng}"))[0])`], { encoding: 'utf8', timeout: 300000 }).trim();
+      qrText = execFileSync(vbin('uv'), ['run', '-q', '--with', 'opencv-python-headless', 'python', '-c', `import cv2;print(cv2.QRCodeDetector().detectAndDecode(cv2.imread(r"${qrPng}"))[0])`], { encoding: 'utf8', timeout: 300000 }).trim();
       how = 'OpenCV';
     } catch (e) {
       how = 'no decoder: ' + String(e.message).slice(0, 80);
