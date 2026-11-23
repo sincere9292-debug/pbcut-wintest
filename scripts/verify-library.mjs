@@ -197,11 +197,14 @@ ok(r.counts.t >= 55 && r.counts.e >= 58 && r.counts.a >= 30 && r.counts.f >= 78,
 // 픽셀 전환은 단색 사이에서는 모자이크가 안 보여 중간 판정에서 뺀다(빨강→파랑 시작·끝은 그대로 본다)
 const tBad = Object.entries(r.trans).filter(([k, v]) => !(v.startRed > 0.9 && v.endBlue > 0.9 && (v.mid || k === 'pixelDissolve'))).map(([k, v]) => `${k}(시작빨강${v.startRed.toFixed(2)} 끝파랑${v.endBlue.toFixed(2)} 중간${v.mid})`);
 ok(!tBad.length, `전환 ${Object.keys(r.trans).length}종: 빨강에서 시작해 파랑으로 끝나고 중간이 보임${tBad.length ? ': ' + tBad.join(', ') : ''}`);
-const STATIC_FX = new Set(['letterbox', 'mirror', 'pixelate', 'dutch', 'dreamy', 'vhs', 'rgbSplit', 'spotlight', 'coldFrost', 'heatGlow']);
+const STATIC_FX = new Set(['letterbox', 'mirror', 'pixelate', 'dutch', 'dreamy', 'vhs', 'rgbSplit', 'spotlight', 'coldFrost', 'heatGlow', 'zoomBlur', 'richBloom', 'godRays']);
+// 움직임이 있어야 보이는 효과(11-06 시간 기반 재구현: 이전 프레임·키프레임 속도를 씀) — 정지 사진에서는 바뀌지 않는 게 맞다.
+// 이 넷은 scripts/verify-crafttime.mjs(움직이는 재료·키프레임으로 잔상·셔터 블러·끊김·거울 채움 수치 확인)가 맡는다
+const MOTION_FX = new Set(['stopMotion', 'mirrorEdge', 'echoTrail', 'motionBlur']);
 // 바뀐 픽셀이 있거나(입자형), 화면 전체 색이 고르게 바뀌면(은은한 빛 효과) 통과
-const fBad = Object.entries(r.fx).filter(([k, v]) => v.changed < 0.0008 && v.meanD < 2).map(([k, v]) => `${k}(${(v.changed * 100).toFixed(2)}% · 평균 ${v.meanD.toFixed(1)})`);
+const fBad = Object.entries(r.fx).filter(([k, v]) => !MOTION_FX.has(k) && v.changed < 0.0008 && v.meanD < 2).map(([k, v]) => `${k}(${(v.changed * 100).toFixed(2)}% · 평균 ${v.meanD.toFixed(1)})`);
 ok(!fBad.length, `효과 ${Object.keys(r.fx).length}종: 걸면 화면이 달라짐${fBad.length ? ': ' + fBad.join(', ') : ''}`);
-const still = Object.entries(r.fx).filter(([k, v]) => !STATIC_FX.has(k) && v.sigs < 2).map(([k, v]) => `${k}(${v.sigs})`);
+const still = Object.entries(r.fx).filter(([k, v]) => !STATIC_FX.has(k) && !MOTION_FX.has(k) && v.sigs < 2).map(([k, v]) => `${k}(${v.sigs})`);
 ok(!still.length, `움직이는 효과는 시간에 따라 달라짐${still.length ? ': ' + still.join(', ') : ''}`);
 const aBad = Object.entries(r.ta).filter(([, v]) => !(v.start > 0.3 && v.settle < 0.5)).map(([k, v]) => `${k}(처음차이${v.start.toFixed(2)} 끝차이${v.settle.toFixed(2)})`);
 ok(!aBad.length, `글자 애니메이션 ${Object.keys(r.ta).length}종: 처음엔 다르고 끝나면 제자리${aBad.length ? ': ' + aBad.join(', ') : ''}`);
