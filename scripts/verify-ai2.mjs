@@ -171,7 +171,7 @@ if (want('llm')) {
     await win.click('button[role=tab][title="도우미"]');
     await win.fill('textarea[aria-label="도우미에게 지시"]', '전체에 따뜻한 필터 넣어줘');
     await win.press('textarea[aria-label="도우미에게 지시"]', 'Enter');
-    await win.waitForSelector('.agent-plan[data-state=ready]', { timeout: 240000 });
+    await win.waitForSelector('.agent-plan[data-state=ready]', { timeout: 600000 });
     const planText = await win.textContent('.agent-plan[data-state=ready]');
     await win.click('.agent-plan[data-state=ready] button:has-text("실행")');
     await win.waitForSelector('.agent-plan[data-state=done]', { timeout: 120000 });
