@@ -296,7 +296,7 @@ function appEnv(extra = {}) {
     PYTHONDONTWRITEBYTECODE: '1',
     PYTHONUNBUFFERED: '1',
     SHORTS_WHISPER_MODEL: [join(ud, 'models', 'ggml-large-v3-turbo-q8_0.bin'), whisperModel()].find((p) => p && existsSync(p)) || '',
-    SHORTS_VAD_MODEL: join(root, 'vendor', 'models', 'ggml-silero-v5.1.2.bin'),
+    SHORTS_VAD_MODEL: process.env.PBCUT_EXE ? join(dirname(process.env.PBCUT_EXE), 'resources', 'models', 'ggml-silero-v5.1.2.bin') : join(root, 'vendor', 'models', 'ggml-silero-v5.1.2.bin'),
     SHORTS_POSE_MODEL: join(ud, 'models', 'pose_landmarker_full.task'),
     SHORTS_LIBRARY: join(HOME, 'Library/Application Support/PBCUT/my-library'), // 원본이 읽는 「내 자료」와 같은 곳
     SHORTS_NO_CAPCUT: '1',
