@@ -17,7 +17,7 @@ import { _electron as electron } from 'playwright';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { root, launchOpts, vbin, whisperModel } from './lib/env.mjs';
 
 const WIN = process.platform === 'win32';
@@ -41,6 +41,8 @@ const refJobs = haveOrig && existsSync(JOBS_SRC)
       .map((p) => readdirSync(JOBS_SRC).find((d) => d.startsWith(p))).filter(Boolean).map((d) => join(JOBS_SRC, d))
       .filter((d) => ['analysis.json', 'plan.json', 'track.json', 'audio16k.wav', '원본.mp4'].every((f) => existsSync(join(d, f))))
   : [];
+// 엔진 소스 위치: 설치본 검사(윈도우 CI, PBCUT_EXE)면 설치본 resources/fitness-engine, 아니면 저장소 vendor/fitness-engine
+const ENGINE_DIR = process.env.PBCUT_EXE ? join(dirname(process.env.PBCUT_EXE), 'resources', 'fitness-engine') : join(root, 'vendor', 'fitness-engine');
 const VIDEO = process.env.FITNESS_VIDEO || join(root, 'test-media', 'fitness', 'ci_fitness.mp4');
 const du = (p) => {
   let n = 0;
@@ -167,7 +169,7 @@ if (want('fresh') || want('e2e')) {
       // 원본 엔진 검증을 그대로 통과하는가(엔진의 validate·length_check)
       const chk = spawnSync(venvPy, ['-c', `
 import json, sys
-sys.path.insert(0, ${JSON.stringify(join(root, 'vendor', 'fitness-engine'))})
+sys.path.insert(0, ${JSON.stringify(ENGINE_DIR)})
 from shorts import plan as P, cli, styles as ST
 job = ${JSON.stringify(job)}
 info = json.load(open(job + "/analysis.json", encoding="utf-8"))
@@ -192,10 +194,10 @@ print(json.dumps({"errs": e, "keep": len(pl["keep"]), "caps": len(pl["captions"]
         ok('시연은 말 없는 움직임 구간에서(정답 구간과 겹침)', ed.overlays.some((o) => fx.demos.some(([a, b]) => o.in < b && a < o.in + o.dur)), ed.overlays.map((o) => o.in.toFixed(1)).join(','));
       }
       const up = readFileSync(join(dir, '유튜브_쇼츠.txt'), 'utf8');
-      ok('업로드 문구: 제목·설명·태그가 채워짐', /■ 제목[^\n]*\n.{8,}/.test(up) && /■ 태그\n.{8,}/.test(up));
+      ok('업로드 문구: 제목·설명·태그가 채워짐', /■ 제목[^\n]*\r?\n.{8,}/.test(up) && /■ 태그\r?\n.{8,}/.test(up));
       // ---- 검수 자료(review_packet: 다시 받아쓰기·더듬음 찾기·컷 목록) — 동봉 엔진에서도 돈다 ----
       if (mp4) {
-        const rp = spawnSync(venvPy, ['-m', 'shorts.review_packet', job, join(dir, mp4)], { cwd: join(root, 'vendor', 'fitness-engine'), encoding: 'utf8', env: appEnv({ SHORTS_POSE_MODEL: join(ud, 'models', 'pose_landmarker_full.task') }) });
+        const rp = spawnSync(venvPy, ['-m', 'shorts.review_packet', job, join(dir, mp4)], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv({ SHORTS_POSE_MODEL: join(ud, 'models', 'pose_landmarker_full.task') }) });
         const rv = join(job, 'review');
         const need = ['heard.txt', 'cuts.txt', 'captions.txt', 'stutters.txt'];
         const heard = existsSync(join(rv, 'heard.txt')) ? readFileSync(join(rv, 'heard.txt'), 'utf8') : '';
@@ -328,7 +330,7 @@ if (want('parity') && haveOrig && refJobs.length && venvPy && existsSync(venvPy)
     const ra = spawnSync(ORIG_PY, ['-m', 'shorts.cli', 'rebuild', A, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: ORIG, encoding: 'utf8', env: { ...process.env, PATH: `/opt/homebrew/bin:${process.env.PATH}`, PYTHONDONTWRITEBYTECODE: '1' } });
     const sa = (Date.now() - t1) / 1000;
     const t2 = Date.now();
-    const rb = spawnSync(venvPy, ['-m', 'shorts.cli', 'rebuild', B, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: join(root, 'vendor', 'fitness-engine'), encoding: 'utf8', env: appEnv() });
+    const rb = spawnSync(venvPy, ['-m', 'shorts.cli', 'rebuild', B, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv() });
     const sb = (Date.now() - t2) / 1000;
     const pa = readdirSync(A).find((f) => f.endsWith('_숏츠.pbedit'));
     const pb = readdirSync(B).find((f) => f.endsWith('_숏츠.pbedit'));
@@ -376,7 +378,7 @@ print(json.dumps({"w": [[w["w"], w["s"], w["e"]] for w in r["words"]], "det": t[
   const ra = run1(ORIG_PY, ORIG, A, { ...process.env, PATH: `${vb}:/opt/homebrew/bin:${process.env.PATH}`, PYTHONDONTWRITEBYTECODE: '1' });
   // 원본은 ~/models/whisper 의 모델을 고른다(이 맥은 외장 SSD 가 꽂히면 f16 원본, 아니면 q8) — 같은 모델을 넘겨 엔진 코드만 비교
   const origModel = ['ggml-large-v3-turbo.bin', 'local/ggml-large-v3-turbo-q8_0.bin', 'ggml-large-v3-turbo-q8_0.bin'].map((f) => join(HOME, 'models', 'whisper', f)).find((f) => existsSync(f));
-  const rb = run1(venvPy, join(root, 'vendor', 'fitness-engine'), B, appEnv(origModel ? { SHORTS_WHISPER_MODEL: origModel } : {}));
+  const rb = run1(venvPy, ENGINE_DIR, B, appEnv(origModel ? { SHORTS_WHISPER_MODEL: origModel } : {}));
   const rc = run1(ORIG_PY, ORIG, C, { ...process.env, PATH: `/opt/homebrew/bin:${process.env.PATH}`, PYTHONDONTWRITEBYTECODE: '1' });
   const parse = (r) => JSON.parse(r.stdout.trim().split('\n').pop());
   const wdiff = (xa, xb) => {
@@ -427,7 +429,7 @@ real = subprocess.run
 subprocess.run = lambda cmd, **kw: (args.append((cmd, kw.get("cwd"))), real(["true"]))[1]
 env.whisper(["-m", "{m}", "-f", "{w}"], {"{m}": model, "{w}": os.path.join(d, "audio16k.wav")}, d)
 subprocess.run = real
-print(json.dumps({"ascii": q.isascii(), "same": os.path.getsize(q) == os.path.getsize(p), "frame": bool(ok), "cmd": args[0][0], "cwd": args[0][1]}, ensure_ascii=False))`, kdir], { cwd: join(root, 'vendor', 'fitness-engine'), encoding: 'utf8', env: appEnv() });
+print(json.dumps({"ascii": q.isascii(), "same": os.path.getsize(q) == os.path.getsize(p), "frame": bool(ok), "cmd": args[0][0], "cwd": args[0][1]}, ensure_ascii=False))`, kdir], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv() });
   let j = null;
   try {
     j = JSON.parse(r.stdout.trim().split('\n').pop());
@@ -465,7 +467,7 @@ if (want('api') && venvPy && existsSync(venvPy)) {
     const p = spawn(venvPy, ['-c', `import sys, json
 from shorts import plan as P
 t, sid, used = P.call_llm("콘택트시트 — Read 도구로 전부 열어서" + chr(10) + "- " + sys.argv[1] + "  (0~60s)" + chr(10) + "편집표를 만들어라", ".")
-print(json.dumps({"t": t, "used": used, "plan": P.extract_json(t)}))`, sheet], { cwd: join(root, 'vendor', 'fitness-engine'), env: appEnv({ SHORTS_LLM: 'anthropic', SHORTS_ANTHROPIC_KEY: 'sk-ant-test-123', SHORTS_ANTHROPIC_BASE_URL: `http://127.0.0.1:${port}` }) });
+print(json.dumps({"t": t, "used": used, "plan": P.extract_json(t)}))`, sheet], { cwd: ENGINE_DIR, env: appEnv({ SHORTS_LLM: 'anthropic', SHORTS_ANTHROPIC_KEY: 'sk-ant-test-123', SHORTS_ANTHROPIC_BASE_URL: `http://127.0.0.1:${port}` }) });
     let out = '';
     let err = '';
     p.stdout.on('data', (d) => (out += d));
@@ -508,13 +510,13 @@ from shorts import cli, plan as P, styles as ST
 job = sys.argv[1]
 info = cli.analyze(job, os.path.join(job, "원본.mp4"))
 plan, tl = P.make_plan(job, info, [], cli.tl_factory(job, info), log=print, style=ST.load_job(job))
-json.dump(plan, open(os.path.join(job, "plan.json"), "w"), ensure_ascii=False, indent=1)`, L], { cwd: join(root, 'vendor', 'fitness-engine'), encoding: 'utf8', env: appEnv({ SHORTS_LLM: 'local', SHORTS_LLM_URL: `http://127.0.0.1:${port}/v1/chat/completions` }), maxBuffer: 1 << 26 });
+json.dump(plan, open(os.path.join(job, "plan.json"), "w"), ensure_ascii=False, indent=1)`, L], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv({ SHORTS_LLM: 'local', SHORTS_LLM_URL: `http://127.0.0.1:${port}/v1/chat/completions` }), maxBuffer: 1 << 26 });
       const sec = (Date.now() - t) / 1000;
       if (r.status !== 0) {
         ok(`품질 ${name}: 로컬 AI 판단`, false, r.stderr.slice(-400));
         continue;
       }
-      spawnSync(venvPy, ['-m', 'shorts.cli', 'rebuild', L, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: join(root, 'vendor', 'fitness-engine'), encoding: 'utf8', env: appEnv() });
+      spawnSync(venvPy, ['-m', 'shorts.cli', 'rebuild', L, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv() });
       const pc = JSON.parse(readFileSync(join(src, 'plan.json'), 'utf8'));
       const pl = JSON.parse(readFileSync(join(L, 'plan.json'), 'utf8'));
       const kept = (p) => new Set(p.keep.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
