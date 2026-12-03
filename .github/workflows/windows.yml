@@ -47,6 +47,14 @@ jobs:
           Expand-Archive wblas\whisper-blas-bin-x64.zip -DestinationPath wblas
           $b = Get-ChildItem wblas -Recurse -Filter whisper-cli.exe | Select-Object -First 1
           "WHISPER_BLAS=$($b.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: 3D 제목·모션 그래픽 검사용 Blender·HyperFrames(graphics 검사 때만)
+        if: contains(inputs.suites, 'graphics')
+        shell: pwsh
+        run: |
+          choco install blender -y --no-progress | Select-Object -Last 3
+          npm i -g hyperframes | Select-Object -Last 2
+          Get-ChildItem "C:\Program Files\Blender Foundation" -Recurse -Filter blender.exe | Select-Object FullName
+          hyperframes --version
       - run: npm install --no-audit --no-fund
       - run: npx playwright --version
       - name: 검사
@@ -90,6 +98,8 @@ jobs:
             phonehdr = 'node scripts/verify-pbedit.mjs test-media\phone_hdr.pbedit test-media\out\폰_HDR.mp4'
             decode   = 'node scripts/verify-decode-fallback.mjs test-media\phone_hdr.pbedit'
             phonehevc = 'node scripts/verify-pbedit.mjs test-media\phone_hevc.pbedit test-media\out\폰_HEVC.mp4'
+            graphics = 'node scripts/verify-graphics.mjs --quick'
+            freetools = 'node scripts/verify-freetools.mjs'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {

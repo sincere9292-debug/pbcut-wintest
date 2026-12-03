@@ -55,15 +55,15 @@ ok('tracked body/direction marks and sound effects', r.shapes === (edit.shapes?.
 ok('anatomy cards (my library)', r.cards === (edit.cards?.length ?? 0), `${r.cards}/${edit.cards?.length ?? 0}`);
 ok('title·labels, stickers, BGM', r.texts === edit.texts.length && r.stickers === edit.stickers.length && r.bgm === 1, `texts ${r.texts}/${edit.texts.length} · stickers ${r.stickers}/${edit.stickers.length} · bgm ${r.bgm}`);
 const t1 = Date.now();
-const ex = await win.evaluate(async (out) => {
+const ex = await win.evaluate(async ([out, loudnorm]) => {
   const h = window.__hanra;
   try {
-    await h.exportProject(h.useEditor.getState().project, { path: out, width: 1080, height: 1920, fps: 30, bitrate: 10e6, loudnorm: true }, () => {}, new AbortController().signal);
+    await h.exportProject(h.useEditor.getState().project, { path: out, width: 1080, height: 1920, fps: 30, bitrate: 10e6, loudnorm }, () => {}, new AbortController().signal);
     return 'ok';
   } catch (e) {
     return String(e.message);
   }
-}, outMp4);
+}, [outMp4, process.env.PB_LOUDNORM !== '0']);
 const dur = ex === 'ok' ? +execFileSync(vbin('ffprobe'), ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', outMp4]).toString() : 0;
 ok('export 1080x1920 mp4, full length', ex === 'ok' && Math.abs(dur - total) < 0.2, `${dur.toFixed(2)}s · ${((Date.now() - t1) / 1000).toFixed(0)}s to export`);
 ok('no renderer errors', !errors.length, errors.slice(0, 3).join(' | '));
