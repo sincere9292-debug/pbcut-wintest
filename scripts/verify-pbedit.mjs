@@ -24,13 +24,15 @@ const r = await win.evaluate(async (path) => {
   const h = window.__hanra;
   await h.openPath(path);
   const p = h.useEditor.getState().project;
-  const card = (t) => t.name.startsWith('해부도');
+  // 「그래픽」 트랙(3D 제목·모션 그래픽, 편집표 graphics)은 시범 겹치기가 아니라 따로 센다
+  const card = (t) => t.name.startsWith('해부도') || t.name.startsWith('그래픽');
   const cards = p.tracks.filter((t) => t.name === '해부도 카드').flatMap((t) => t.clips).length;
+  const gfx = p.tracks.filter((t) => t.name.startsWith('그래픽')).flatMap((t) => t.clips).length;
   const all = p.tracks.filter((t) => !card(t)).flatMap((t) => t.clips.map((c) => ({ ...c, role: t.role, tk: t.kind })));
   const main = p.tracks.find((t) => t.role === 'main').clips;
   const end = Math.max(...main.map((c) => c.start + c.duration));
   return {
-    name: p.name, w: p.width, h: p.height, end,
+    name: p.name, w: p.width, h: p.height, end, gfx,
     main: main.length, mainKf: main.filter((c) => c.keyframes.scale?.length > 1).length,
     over: all.filter((c) => c.tk === 'video' && c.role !== 'main' && c.type === 'media' && !/webp$/.test(p.media[c.mediaId].path)).length,
     caps: all.filter((c) => c.caption).length, capWords: all.filter((c) => c.caption && c.words?.length).length,
@@ -50,6 +52,7 @@ const total = edit.main.reduce((s, m) => s + m.dur, 0);
 ok('opened: 9:16 canvas, timeline length = edit list', r.w === 1080 && r.h === 1920 && Math.abs(r.end - total) < 0.01, `${r.end.toFixed(2)}s vs ${total.toFixed(2)}s`);
 ok('cuts & camera keyframes', r.main === edit.main.length && r.mainKf >= edit.main.filter((m) => m.kf.length > 1).length * 0.95, `${r.main} cuts, ${r.mainKf} with zoom keyframes`);
 ok('demo overlays', r.over === edit.overlays.length, `${r.over}/${edit.overlays.length}`);
+if (edit.graphics?.length) ok('graphics (3D 제목·모션 그래픽)', r.gfx === edit.graphics.length, `${r.gfx}/${edit.graphics.length}`);
 ok('captions with spoken-word timing', r.caps === edit.captions.length && r.capWords === edit.captions.length, `${r.caps} captions`);
 ok('tracked body/direction marks and sound effects', r.shapes === (edit.shapes?.length ?? 0) && r.shapeKf >= r.shapes * 0.8 && r.sfx === (edit.sfx?.length ?? 0), `marks ${r.shapes} (tracked ${r.shapeKf}) · sfx ${r.sfx}`);
 ok('anatomy cards (my library)', r.cards === (edit.cards?.length ?? 0), `${r.cards}/${edit.cards?.length ?? 0}`);
