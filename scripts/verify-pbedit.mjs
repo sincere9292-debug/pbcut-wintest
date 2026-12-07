@@ -54,7 +54,9 @@ ok('cuts & camera keyframes', r.main === edit.main.length && r.mainKf >= edit.ma
 ok('demo overlays', r.over === edit.overlays.length, `${r.over}/${edit.overlays.length}`);
 if (edit.graphics?.length) ok('graphics (3D 제목·모션 그래픽)', r.gfx === edit.graphics.length, `${r.gfx}/${edit.graphics.length}`);
 ok('captions with spoken-word timing', r.caps === edit.captions.length && r.capWords === edit.captions.length, `${r.caps} captions`);
-ok('tracked body/direction marks and sound effects', r.shapes === (edit.shapes?.length ?? 0) && r.shapeKf >= r.shapes * 0.8 && r.sfx === (edit.sfx?.length ?? 0), `marks ${r.shapes} (tracked ${r.shapeKf}) · sfx ${r.sfx}`);
+// 결론 카드 뒤 어두운 배경·분할 칸 테두리(role endcard·split)는 원래 몸을 따라가지 않는다 — 따라가야 할 표시만 센다(2026-12-04)
+const trackable = (edit.shapes ?? []).filter((x) => !['endcard', 'split'].includes(x.role)).length;
+ok('tracked body/direction marks and sound effects', r.shapes === (edit.shapes?.length ?? 0) && r.shapeKf >= trackable * 0.8 && r.sfx === (edit.sfx?.length ?? 0), `marks ${r.shapes} (tracked ${r.shapeKf}) · sfx ${r.sfx}`);
 ok('anatomy cards (my library)', r.cards === (edit.cards?.length ?? 0), `${r.cards}/${edit.cards?.length ?? 0}`);
 ok('title·labels, stickers, BGM', r.texts === edit.texts.length && r.stickers === edit.stickers.length && r.bgm === 1, `texts ${r.texts}/${edit.texts.length} · stickers ${r.stickers}/${edit.stickers.length} · bgm ${r.bgm}`);
 const t1 = Date.now();

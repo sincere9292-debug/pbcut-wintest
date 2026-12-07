@@ -100,6 +100,7 @@ jobs:
             phonehevc = 'node scripts/verify-pbedit.mjs test-media\phone_hevc.pbedit test-media\out\폰_HEVC.mp4'
             graphics = 'node scripts/verify-graphics.mjs --quick'
             freetools = 'node scripts/verify-freetools.mjs'
+            asrspeed = 'node scripts/diag-asr-speed.mjs'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {
