@@ -102,6 +102,7 @@ jobs:
             freetools = 'node scripts/verify-freetools.mjs'
             asrspeed = 'node scripts/diag-asr-speed.mjs'
             asrapp   = 'node scripts/verify-asr-speed.mjs --modes cpu test-media\longform\story4.mp4 test-media\fitness\ci_fitness.mp4'
+            aiprov   = 'node scripts/verify-ai-providers.mjs'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {

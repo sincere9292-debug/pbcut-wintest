@@ -3,7 +3,9 @@
 //   cpu-* : PBCUT_ASR_CPU=1(-ng) — 그래픽카드 없는 윈도우 PC 흉내. 새것은 말소리만 + 탐욕 디코딩
 //   gpu-* : 맥 기본(그래픽카드). 새것은 말소리만(빔 탐색 그대로)
 // 재는 것: 걸린 시간, 말소리 비율, 글 유사도(예전 대비), 같은 단어의 시작 시각 차이(중앙값·90%), 긴 무음 안에 놓인 단어
-//   node scripts/verify-asr-speed.mjs [영상 ...] [--modes cpu,gpu,gpu-greedy]
+//   node scripts/verify-asr-speed.mjs [영상 ...] [--modes cpu,gpu,gpu-greedy,model]
+// model(2026-12-07, 자막 정확도): 같은 CPU 흉내(PBCUT_ASR_CPU=1)에서 「정확하게」(turbo) ↔ 「빠르게」(small) — 걸린 시간·글 유사도·
+//   단어 시각 차이·다르게 적힌 단어 목록. PBCUT_CAPTION_MODEL=accurate|fast 로 설정 화면 없이 모델을 고른다
 import { _electron as electron } from 'playwright';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -26,6 +28,10 @@ const MODES = {
     { name: 'gpu-new', env: {} },
   ],
   'gpu-greedy': [{ name: 'gpu-new-greedy', env: { PBCUT_ASR_GREEDY: '1' } }],
+  model: [
+    { name: 'cpu-accurate', env: { PBCUT_ASR_CPU: '1', PBCUT_CAPTION_MODEL: 'accurate' } },
+    { name: 'cpu-fast', env: { PBCUT_ASR_CPU: '1', PBCUT_CAPTION_MODEL: 'fast' } },
+  ],
 };
 let pass = 0, fail = 0;
 const ok = (c, m) => (c ? (pass++, console.log('PASS', m)) : (fail++, console.log('FAIL', m)));
@@ -77,6 +83,24 @@ function matchWords(A, B) {
   }
   return pairs;
 }
+/** 다르게 적힌 단어(LCS 로 짝 못 지은 것)를 이어진 덩어리로: 「하고 있는지 → 하는지」 */
+function wordDiff(A, B) {
+  const a = A.map((w) => norm(w.text)), b = B.map((w) => norm(w.text));
+  const L = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) for (let k = b.length - 1; k >= 0; k--) L[i][k] = a[i] && a[i] === b[k] ? L[i + 1][k + 1] + 1 : Math.max(L[i + 1][k], L[i][k + 1]);
+  const hunks = [];
+  let cur = null;
+  const flush = () => (cur && hunks.push(cur), (cur = null));
+  let i = 0, k = 0;
+  while (i < a.length || k < b.length) {
+    if (i < a.length && k < b.length && a[i] && a[i] === b[k]) (flush(), i++, k++);
+    else if (k >= b.length || (i < a.length && L[i + 1][k] >= L[i][k + 1])) ((cur ??= { at: A[i].t0, a: [], b: [] }).a.push(A[i].text), i++);
+    else ((cur ??= { at: B[k].t0, a: [], b: [] }).b.push(B[k].text), k++);
+  }
+  flush();
+  // 띄어쓰기만 다른 덩어리(「두가지와」↔「두 가지와」)는 따로 센다 — 글자는 같다
+  return hunks.map((h) => ({ at: +h.at.toFixed(2), from: h.a.join(' '), to: h.b.join(' '), n: Math.max(h.a.length, h.b.length), spaceOnly: norm(h.a.join('')) === norm(h.b.join('')) }));
+}
 const q = (xs, p) => (xs.length ? [...xs].sort((x, y) => x - y)[Math.min(xs.length - 1, Math.floor(p * xs.length))] : NaN);
 /** 독립 기준: ffmpeg silencedetect 로 잰 2초 넘는 무음 */
 function longSilences(p) {
@@ -98,7 +122,7 @@ for (const k of want) for (const mode of MODES[k] ?? []) {
 }
 
 const report = [];
-const pairs = [['cpu-old', 'cpu-new'], ['gpu-old', 'gpu-new'], ['gpu-old', 'gpu-new-greedy'], ['gpu-old', 'cpu-new']].filter(([o, n]) => res[o] && res[n]);
+const pairs = [['cpu-old', 'cpu-new'], ['gpu-old', 'gpu-new'], ['gpu-old', 'gpu-new-greedy'], ['gpu-old', 'cpu-new'], ['cpu-accurate', 'cpu-fast']].filter(([o, n]) => res[o] && res[n]);
 for (const p of media) {
   const sil = longSilences(p);
   for (const [o, n] of pairs) {
@@ -131,6 +155,25 @@ for (const p of media) {
     report.push(r);
     console.log(`\n${r.file} ${o} → ${n}: ${r.oldSec}s → ${r.newSec}s (×${r.speedup}), 말소리 ${r.speechFrac} (${r.vad}), 단어 ${r.words.join('→')} 짝 ${r.matched}, 글 유사도 ${r.textSim}, 시작 차이 중앙 ${r.medianMs}ms / 90% ${r.p90Ms}ms, 문장 ${r.sentences.join('→')}(문장 안 3초+ 틈 ${r.wideGapsInSentence.join('→')}), 잘라 낸 무음 안 단어 ${r.wordsInCutSilence}, 긴 무음(-35dB) 안 단어 예전 ${silOld} / 새 ${silNew}, 예전 단어 중 구간 밖 ${lost.length}${lost.length ? ': ' + r.oldWordsOutsideRegions.join(' ') : ''}`);
     if (inCut.length) console.log('   잘라 낸 무음 안:', inCut.map((w) => `${w.text}@${w.t0.toFixed(2)}`).join(' '));
+    if (n === 'cpu-fast') {
+      // 빠르게(small) ↔ 정확하게(turbo): 같은 말소리 구간·같은 시간 되돌리기, 모델만 다르다
+      const diff = wordDiff(ow, nw);
+      r.model = [O.info?.model, N.info?.model];
+      r.asrSec = [O.info?.sec, N.info?.sec];
+      const real = diff.filter((h) => !h.spaceOnly);
+      r.diffWords = real.reduce((t, h) => t + h.n, 0);
+      r.spaceOnly = diff.length - real.length;
+      r.diff = diff;
+      console.log(`   모델 ${r.model.join('→')}, whisper 만 ${r.asrSec.join('s → ')}s, 다르게 적힌 단어 ${r.diffWords}개(덩어리 ${real.length}) + 띄어쓰기만 다른 곳 ${r.spaceOnly}`);
+      for (const h of diff) console.log(`     @${h.at}s 「${h.from || '∅'}」 → 「${h.to || '∅'}」${h.spaceOnly ? ' (띄어쓰기만)' : ''}`);
+      ok(O.info?.model === 'accurate' && N.info?.model === 'fast', `${r.file} 모델이 설정대로(${r.model.join('→')})`);
+      ok(N.wall < O.wall * 0.6, `${r.file} 빠르게가 확실히 빠름(${r.oldSec}s → ${r.newSec}s, ×${r.speedup})`);
+      // 같은 모델끼리의 속도 개선(위 -new 검사, 0.85)과 달리 서로 다른 모델 비교 — 작은 모델은 오타가 늘어나는 게 정상이라 0.8(띄어쓰기 무시)
+      ok(r.textSim >= 0.8, `${r.file} 글 유사도 ${r.textSim} ≥ 0.8`);
+      ok(r.medianMs < 60 && r.p90Ms < 200, `${r.file} 같은 단어 시작 차이 중앙 ${r.medianMs}ms < 60, 90% ${r.p90Ms}ms < 200`);
+      ok(r.wordsInCutSilence === 0, `${r.file} 잘라 낸 긴 무음 안에 단어 없음(${r.wordsInCutSilence})`);
+      ok(silNew <= silOld + 1, `${r.file} 긴 무음(-35dB) 안 단어가 늘지 않음(${silOld}→${silNew})`);
+    }
     if (n.endsWith('-new') && o.slice(0, 3) === n.slice(0, 3)) {
       ok(N.info?.frac < 0.85 ? N.wall < O.wall : true, `${r.file} ${n} 더 빠름(×${r.speedup})`);
       ok(r.medianMs < 60 && r.p90Ms < 150, `${r.file} ${n} 단어 시작 차이 중앙 ${r.medianMs}ms < 60, 90% ${r.p90Ms}ms < 150`);
