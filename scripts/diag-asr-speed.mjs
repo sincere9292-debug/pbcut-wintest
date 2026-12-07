@@ -2,7 +2,7 @@
 // 앱과 같은 옵션(빔 5·DTW) / 단순 탐색(빔 1) / 스레드 수를 바꿔 가며 걸린 초와 글자 일치도를 잰다.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { root, vbin, whisperModel } from './lib/env.mjs';
 
@@ -10,7 +10,7 @@ const out = join(root, 'test-media', 'out');
 mkdirSync(out, { recursive: true });
 let model = whisperModel();
 if (!model) {
-  model = join(out, 'ggml-large-v3-turbo-q8_0.bin');
+  model = join(tmpdir(), 'ggml-large-v3-turbo-q8_0.bin');   // 결과 폴더(업로드 묶음)에 넣으면 874MB 가 같이 올라가 받기가 막혔다
   if (!existsSync(model)) {
     console.log('모델 받는 중…');
     const r = await fetch('https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q8_0.bin');
@@ -26,7 +26,6 @@ const appThreads = Math.max(4, Math.min(16, n - 1));
 const runs = [
   ['앱 지금(빔5·DTW)', ['-t', String(appThreads), '-nfa', '-dtw', 'large.v3.turbo']],
   ['단순 탐색(빔1·DTW)', ['-t', String(appThreads), '-nfa', '-dtw', 'large.v3.turbo', '-bs', '1', '-bo', '1']],
-  ['단순 탐색 스레드4', ['-t', '4', '-nfa', '-dtw', 'large.v3.turbo', '-bs', '1', '-bo', '1']],
 ];
 const texts = {};
 for (const [label, extra] of runs) {
