@@ -115,6 +115,8 @@ if (want('fresh') || want('e2e')) {
   const st0 = await S(() => window.api.fitnessStatus());
   ok('설치 전: 미설치로 보임(첫 사용 안내 대상)', !st0.installed && st0.code, JSON.stringify({ installed: st0.installed, installMB: st0.installMB }));
   await win.locator('.tab[role=tab][title="AI 도구"]').first().click().catch(() => {});
+  // 설정 칸은 fitness:status 응답 뒤에 그려진다 — 느린 PC(2코어 윈도우 CI)에선 탭 클릭 직후 세면 0 이 나와 기다린다
+  await win.locator('button', { hasText: '운동 엔진 설정' }).first().waitFor({ timeout: 15000 }).catch(() => {});
   const btn = await win.locator('button', { hasText: '운동 엔진 설정' }).count();
   ok('화면: 숏츠 카드에 「운동 엔진 설정」', btn > 0);
   const top = await win.locator('button', { hasText: '숏츠 자동 완성' }).count();
