@@ -110,6 +110,29 @@ const edit = await S(() => {
   const n2 = window.__hanra.useEditor.getState().project.tracks.flatMap((t) => t.clips).length;
   return { n0, n1, n2 };
 });
+// 음악(소리만 있는) 클립을 고르면 속성 칸에 볼륨이 보이고 실제로 바뀐다 — 0.15.2 까지 「오디오」 탭이 없어 안 보였음(12-09 지적)
+{
+  const bgmId = await S(() => {
+    const st = window.__hanra.useEditor.getState();
+    const c = st.project.tracks.find((t) => t.role === 'bgm').clips[0];
+    st.select([c.id]);
+    return c.id;
+  });
+  const vol = win.locator('.inspector input[aria-label="볼륨 값"]');
+  await vol.first().waitFor({ timeout: 5000 }).catch(() => {});
+  ok('inspector: 음악 클립에 볼륨 칸', (await vol.count()) > 0);
+  if (await vol.count()) {
+    await vol.first().fill('50');
+    await vol.first().press('Enter');
+  }
+  const v = await S((id) => window.__hanra.useEditor.getState().project.tracks.flatMap((t) => t.clips).find((c) => c.id === id)?.volume, bgmId);
+  ok('inspector: 음악 볼륨 50% 로 바뀜', Math.abs((v ?? 1) - 0.5) < 0.02, String(v));
+  await S(() => {
+    const st = window.__hanra.useEditor.getState();
+    st.undo();
+    st.select([]);
+  });
+}
 ok('edit: split adds a clip, undo restores', edit.n1 === edit.n0 + 1 && edit.n2 === edit.n0, JSON.stringify(edit));
 
 // 6) 실제 클릭(히트 테스트 포함): 탭 전환, 재생/정지, 분할 버튼
