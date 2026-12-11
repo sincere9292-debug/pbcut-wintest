@@ -1,4 +1,5 @@
 # PBCUT 윈도우 실기 검사: 릴리스에 올린 설치 파일을 실제 윈도우에 조용히 설치하고, 맥에서 돌리던 기능 검사를 설치본 그대로 돌린다.
+# autoupd(자동 업데이트): tag = 옛 버전 A 설치 파일 하나만 붙은 릴리스(예 autoupd-a), 새 버전 B(exe·blockmap·latest.yml)는 autoupd-b 릴리스(PBCUT_FEED_TAG 로 바꿀 수 있음)
 name: windows
 on:
   workflow_dispatch:
@@ -11,6 +12,7 @@ jobs:
     timeout-minutes: 150
     env:
       PBCUT_EXE: C:\PBCUT\PBCUT.exe
+      PBCUT_TAG: ${{ inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -103,6 +105,7 @@ jobs:
             asrspeed = 'node scripts/diag-asr-speed.mjs'
             asrapp   = 'node scripts/verify-asr-speed.mjs --modes cpu test-media\longform\story4.mp4 test-media\fitness\ci_fitness.mp4'
             aiprov   = 'node scripts/verify-ai-providers.mjs'
+            autoupd  = 'node scripts/verify-autoupd.mjs'
           }
           $summary = @()
           foreach ($k in $plan.Keys) {
