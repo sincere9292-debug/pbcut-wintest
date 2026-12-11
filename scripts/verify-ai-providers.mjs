@@ -1,12 +1,12 @@
-// AI 연결(각자 ChatGPT·Claude·Grok 계정 로그인) 검증 — 2026-12-07
+// AI 연결(각자 ChatGPT·Claude·Grok·Gemini 계정 로그인) 검증 — 2026-12-07 (Gemini=agy 2026-12-11)
 //   node scripts/verify-ai-providers.mjs
 //   FITNESS_PY=<운동 엔진 가상환경 python>  엔진 검사에 쓸 파이썬(없으면 앱 데이터 폴더의 가상환경을 찾음 — 없으면 엔진 검사는 건너뜀)
 //   E2E=1  앱 「숏츠 자동 완성」 경로(shorts:make)로 실제 영상 1개 — 고른 AI 가 도중에 못 쓰게 되면(응답 시간 1초로 강제)
 //          엔진이 PBCUT 에 내 컴퓨터 AI 를 부탁하고(표준 입력 주고받기) 이어서 편집표를 만드는지. FITNESS_VENV=<가상환경 폴더> 를 복제해 씀
 //
-// 1) 화면  : 운동 엔진 설정 → 「AI 연결」에 4가지(내 컴퓨터 AI·ChatGPT·Claude·Grok)+자기 API 키, 프로그램마다 설치·로그인 상태 표시가
+// 1) 화면  : 운동 엔진 설정 → 「AI 연결」에 5가지(내 컴퓨터 AI·ChatGPT·Claude·Grok·Gemini)+자기 API 키, 프로그램마다 설치·로그인 상태 표시가
 //            main 의 상태 확인(ai:providers)과 같음, 고르면 설정(ai)에 저장, 「설치 방법」에 공식 설치 명령, 비밀번호·토큰은 설정 파일에 없음
-//            로그인 안 된 환경(빈 HOME)에서는 셋 다 「연결됨」이 아님
+//            로그인 안 된 환경(빈 HOME)에서는 모두 「연결됨」이 아님
 // 2) 엔진  : 설치·로그인된 프로그램마다 짧은 질문 하나(aicli.call) → JSON 답을 받아 읽힘·걸린 시간
 // 3) 대체  : 프로그램을 못 찾게(PATH 에서 뺌) 하면 → 엔진이 @@PBCUT_NEED_LOCAL_LLM 을 찍고 주소를 받아 내 컴퓨터 AI(가짜 서버)로 답함 ·
 //            편집표 단계는 SwitchedToLocal(→ localplan.make_plan) · 주소를 못 받으면 한국어 오류 · 터미널 실행(대체 꺼짐)은 예전처럼 오류 ·
@@ -47,8 +47,9 @@ async function openSettings(win) {
   await win.locator('.tab[role=tab][title="AI 도구"]').first().click().catch(() => {});
   await win.locator('button', { hasText: '운동 엔진 설정' }).first().click();
   await win.locator('[data-ai-connect]').waitFor({ timeout: 10000 });
-  // 프로그램 상태 확인(grok 은 4초쯤)이 끝날 때까지
+  // 프로그램 상태 확인(grok 은 4초쯤, agy usage 는 3초쯤)이 끝날 때까지
   await win.locator('[data-ai-provider=grok]').waitFor({ timeout: 40000 });
+  await win.locator('[data-ai-provider=gemini]').waitFor({ timeout: 40000 });
 }
 
 // ======================================================================
@@ -60,7 +61,7 @@ async function openSettings(win) {
   const { app, win, errors, S } = await launch(ud);
   await openSettings(win);
   const ids = await win.locator('[data-ai-provider]').evaluateAll((els) => els.map((e) => e.getAttribute('data-ai-provider')));
-  ok('화면: 내 컴퓨터 AI·ChatGPT·Claude·Grok(+자기 API 키) 선택지', ['local', 'chatgpt', 'claude', 'grok'].every((k) => ids.includes(k)) && ids.includes('api'), ids.join(','));
+  ok('화면: 내 컴퓨터 AI·ChatGPT·Claude·Grok·Gemini(+자기 API 키) 선택지', ['local', 'chatgpt', 'claude', 'grok', 'gemini'].every((k) => ids.includes(k)) && ids.includes('api'), ids.join(','));
   const label = await win.locator('[data-ai-provider=local]').innerText();
   ok('화면: 내 컴퓨터 AI 가 무료·기본으로 표시', /무료/.test(label) && /기본/.test(label));
   const note = await win.locator('[data-ai-connect]').innerText();
@@ -73,9 +74,9 @@ async function openSettings(win) {
     const want = !p.installed ? 'missing' : p.loggedIn ? 'ready' : 'login';
     ok(`화면: ${p.name} 상태 표시 = 실제 상태`, shown === want, `${shown} · ${p.detail}${p.path ? ' · ' + p.path : ''}`);
   }
-  console.log(`  · 상태 확인 3개 ${stSec}초`);
+  console.log(`  · 상태 확인 ${st.length}개 ${stSec}초`);
   // 고르기 → 설정에 저장(이름만)
-  for (const [id, ai] of [['chatgpt', 'codex'], ['grok', 'grok'], ['claude', 'cli'], ['local', 'local']]) {
+  for (const [id, ai] of [['chatgpt', 'codex'], ['grok', 'grok'], ['gemini', 'gemini'], ['claude', 'cli'], ['local', 'local']]) {
     // 라디오는 저장 → 상태 다시 읽기로 켜진다(비동기) — 누르고 저장·화면이 따라오는지 본다
     await win.locator(`[data-ai-provider=${id}] input[type=radio]`).first().click();
     await win.waitForTimeout(600);
@@ -89,7 +90,7 @@ async function openSettings(win) {
   for (const p of st) {
     await win.locator(`[data-ai-provider=${p.id}] button`, { hasText: '설치 방법' }).click();
     const how = await win.locator(`[data-howto=${p.id}]`).innerText();
-    const official = { chatgpt: 'chatgpt.com/codex/install', claude: 'claude.ai/install', grok: 'x.ai/cli/install' }[p.id];
+    const official = { chatgpt: 'chatgpt.com/codex/install', claude: 'claude.ai/install', grok: 'x.ai/cli/install', gemini: 'antigravity.google/cli/install' }[p.id];
     ok(`설치 방법: ${p.name} 공식 설치 명령`, how.includes(official) && how.includes(p.install), how.split('\n')[1]?.slice(0, 80));
     await win.locator(`[data-ai-provider=${p.id}] button`, { hasText: '설치 방법' }).click();
   }
@@ -99,7 +100,8 @@ async function openSettings(win) {
   await app.close();
 }
 
-// 1b) 로그인 안 된 환경(빈 HOME — 맥은 로그인 셸 PATH 도 비어 프로그램을 못 찾음): 셋 다 「연결됨」이 아니어야
+// 1b) 로그인 안 된 환경(빈 HOME — 맥은 로그인 셸 PATH 도 비어 프로그램을 못 찾음): 모두 「연결됨」이 아니어야
+//     (agy 는 인증이 키체인에 있어도 빈 HOME 이면 「Please sign in」 — 2026-12-11 실측)
 if (!WIN) {
   const ud = join(tmp, 'ud2');
   const fakeHome = join(tmp, 'home');
@@ -110,7 +112,7 @@ if (!WIN) {
   const { app, win, S } = await launch(ud, { HOME: fakeHome, PATH });
   await openSettings(win);
   const st = await S(() => window.api.aiProviders());
-  ok('로그인 안 된 환경: 셋 다 연결됨 아님', st.every((p) => !p.loggedIn), st.map((p) => `${p.name}:${p.installed ? '설치' : '미설치'}/${p.loggedIn ? '로그인' : '로그인 안 됨'}`).join(' '));
+  ok('로그인 안 된 환경: 모두 연결됨 아님', st.every((p) => !p.loggedIn), st.map((p) => `${p.name}:${p.installed ? '설치' : '미설치'}/${p.loggedIn ? '로그인' : '로그인 안 됨'}`).join(' '));
   // ⚠️ 설치된 프로그램에는 절대 로그인을 부르지 않는다 — `grok login` 은 지금 로그인을 지우고 새로 시작한다(2026-12-07 검사가 실제 로그인을 풀어 버린 사고)
   const missing = st.find((p) => !p.installed);
   if (missing) {
@@ -169,7 +171,7 @@ else {
       console.log(`  · ${p.name}: ${p.detail} — 엔진 호출 건너뜀`);
       continue;
     }
-    const be = { chatgpt: 'codex', claude: 'claude-cli', grok: 'grok' }[p.id];
+    const be = { chatgpt: 'codex', claude: 'claude-cli', grok: 'grok', gemini: 'gemini' }[p.id];
     const code = `
 import json, time
 from shorts import plan as P
@@ -195,7 +197,7 @@ print(json.dumps({"text": text, "sec": round(time.time()-t,1), "used": used, "pl
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${srv.address().port}/v1/chat/completions`;
   const noCli = { PATH: dirname(PY), SHORTS_FALLBACK_LOCAL: '1' };
-  for (const be of ['codex', 'grok', 'claude-cli']) {
+  for (const be of ['codex', 'grok', 'gemini', 'claude-cli']) {
     let marks = 0;
     const code = `
 import json
@@ -233,11 +235,11 @@ print(json.dumps(out, ensure_ascii=False))`;
   // 오류 글 분류
   {
     const r = await py(
-      `import json\nfrom shorts import aicli as A\nprint(json.dumps([A.reason("ChatGPT","You've hit your usage limit. Try again later."), A.reason("Claude","Not logged in · Please run /login"), A.reason("Grok","You are not authenticated."), A.reason("Grok","HTTP 429 Too Many Requests")], ensure_ascii=False))`,
+      `import json\nfrom shorts import aicli as A\nprint(json.dumps([A.reason("ChatGPT","You've hit your usage limit. Try again later."), A.reason("Claude","Not logged in · Please run /login"), A.reason("Grok","You are not authenticated."), A.reason("Grok","HTTP 429 Too Many Requests"), A.reason("Gemini","authentication failed or timed out"), A.reason("Gemini","RESOURCE_EXHAUSTED: quota")], ensure_ascii=False))`,
       {},
     );
     const j = lastJson(r.out) || [];
-    ok('오류 분류: 한도·로그인을 쉬운 한국어로', /한도/.test(j[0]) && /로그인/.test(j[1]) && /로그인/.test(j[2]) && /한도/.test(j[3]), j.join(' | '));
+    ok('오류 분류: 한도·로그인을 쉬운 한국어로', /한도/.test(j[0]) && /로그인/.test(j[1]) && /로그인/.test(j[2]) && /한도/.test(j[3]) && /로그인/.test(j[4]) && /한도/.test(j[5]), j.join(' | '));
   }
 
   // ---- E2E: 앱 「숏츠 자동 완성」 경로, 고른 AI(ChatGPT)가 도중에 못 쓰게 됨 → 내 컴퓨터 AI 로 이어서 ----

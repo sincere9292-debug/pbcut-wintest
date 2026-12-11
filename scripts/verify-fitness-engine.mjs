@@ -227,7 +227,9 @@ print(json.dumps({"errs": e, "keep": len(pl["keep"]), "caps": len(pl["captions"]
         for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 90) diff++;
         const pct = (diff / (a.length / 4)) * 100;
         ok('B판 합성본: 훅 프레임에 그래픽 픽셀(A판과 다름)', pct > 1, `다른 픽셀 ${pct.toFixed(1)}%`);
-        ok('B판 길이 = A판 길이', Math.abs(+probe(join(dir, mp4B), 'format=duration') - dur) < 0.3);
+        // 2026-12-04~ 원본 엔진: A판은 말 빠르기 1.08배(음높이 유지)+끝 화면 2.8초, B판은 1배 편집표(edit_1x)+팔로우 카드 3.0초 — 길이가 같지 않다(의도된 차이)
+        const durB = +probe(join(dir, mp4B), 'format=duration');
+        ok('B판 길이 ≈ A판 길이(A 는 1.08배 빠르기라 B 가 조금 길다)', durB >= dur - 0.5 && durB <= dur * 1.12 + 0.5, `A ${dur.toFixed(1)}초 · B ${durB.toFixed(1)}초`);
       } else ok('B판 완성본이 결과 폴더에', false, files.join(', '));
     }
   }
