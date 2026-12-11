@@ -110,6 +110,26 @@ const edit = await S(() => {
   const n2 = window.__hanra.useEditor.getState().project.tracks.flatMap((t) => t.clips).length;
   return { n0, n1, n2 };
 });
+// 한글 입력 상태 단축키: 맥은 e.key 「ㄴ」, 윈도우는 「Process」 — 물리 키(KeyS)로 분할이 돼야 한다(0.15.3 까지 안 됐음, 12-11 지적)
+for (const [label, key] of [['맥 한글(ㄴ)', 'ㄴ'], ['윈도우 한글(Process)', 'Process']]) {
+  const r = await S(async (key) => {
+    const st = window.__hanra.useEditor.getState();
+    const main = st.project.tracks.find((t) => t.role === 'main');
+    const c = main.clips[0];
+    st.select([c.id]);
+    st.setTime(c.start + c.duration / 2);
+    document.activeElement?.blur?.();
+    const n0 = window.__hanra.useEditor.getState().project.tracks.flatMap((t) => t.clips).length;
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, code: 'KeyS', bubbles: true }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key, code: 'KeyS', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    const n1 = window.__hanra.useEditor.getState().project.tracks.flatMap((t) => t.clips).length;
+    if (n1 > n0) window.__hanra.useEditor.getState().undo();
+    window.__hanra.useEditor.getState().select([]);
+    return { n0, n1 };
+  }, key);
+  ok(`shortcut: ${label} 상태에서 S = 분할`, r.n1 === r.n0 + 1, JSON.stringify(r));
+}
 // 음악(소리만 있는) 클립을 고르면 속성 칸에 볼륨이 보이고 실제로 바뀐다 — 0.15.2 까지 「오디오」 탭이 없어 안 보였음(12-09 지적)
 {
   const bgmId = await S(() => {
