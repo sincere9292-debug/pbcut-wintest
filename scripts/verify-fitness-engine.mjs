@@ -193,7 +193,10 @@ print(json.dumps({"errs": e, "keep": len(pl["keep"]), "caps": len(pl["captions"]
         const capText = ed.captions.map((c) => c.text).join(' ').replace(/\s+/g, '');
         const twice = (capText.match(/몸앞쪽으로/g) || []).length;
         ok('재촬영 문장은 한 번만·잡담은 빠짐(정답 아는 재료)', twice <= 1 && !/다시할게요|오케이/.test(capText), `「몸 앞쪽으로」 ${twice}번`);
-        ok('시연은 말 없는 움직임 구간에서(정답 구간과 겹침)', ed.overlays.some((o) => fx.demos.some(([a, b]) => o.in < b && a < o.in + o.dur)), ed.overlays.map((o) => o.in.toFixed(1)).join(','));
+        // 2026-12-04~ 엔진: 말 빠르기 1.08배 사본(원본_x1.08.mp4)을 쓰면 겹치기 in·dur 이 사본 시각 → 원본 시각으로(×factor). 끝 화면 카드(role endcard)는 시연이 아님
+        const k = ed.speedup?.factor ?? 1;
+        const dm = ed.overlays.filter((o) => o.role !== 'endcard').map((o) => ({ in: o.in * k, dur: o.dur * k }));
+        ok('시연은 말 없는 움직임 구간에서(정답 구간과 겹침)', dm.some((o) => fx.demos.some(([a, b]) => o.in < b && a < o.in + o.dur)), dm.map((o) => o.in.toFixed(1)).join(','));
       }
       const up = readFileSync(join(dir, '유튜브_쇼츠.txt'), 'utf8');
       ok('업로드 문구: 제목·설명·태그가 채워짐', /■ 제목[^\n]*\r?\n.{8,}/.test(up) && /■ 태그\r?\n.{8,}/.test(up));
@@ -334,7 +337,9 @@ if (want('parity') && haveOrig && refJobs.length && venvPy && existsSync(venvPy)
     const ra = spawnSync(ORIG_PY, ['-m', 'shorts.cli', 'rebuild', A, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: ORIG, encoding: 'utf8', env: { ...process.env, PATH: `/opt/homebrew/bin:${process.env.PATH}`, PYTHONDONTWRITEBYTECODE: '1' } });
     const sa = (Date.now() - t1) / 1000;
     const t2 = Date.now();
-    const rb = spawnSync(venvPy, ['-m', 'shorts.cli', 'rebuild', B, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv() });
+    // 2026-12-04~ rebuild 도 받아쓰기를 한다(더듬음 덩어리·이음새 다시 받아쓰기) — 원본과 같은 모델 파일을 넘겨 엔진 코드만 비교
+    const om = ['ggml-large-v3-turbo.bin', 'local/ggml-large-v3-turbo-q8_0.bin', 'ggml-large-v3-turbo-q8_0.bin'].map((f) => join(HOME, 'models', 'whisper', f)).find((f) => existsSync(f));
+    const rb = spawnSync(venvPy, ['-m', 'shorts.cli', 'rebuild', B, '--editor', 'pbcut', '--no-install', '--no-preview'], { cwd: ENGINE_DIR, encoding: 'utf8', env: appEnv(om ? { SHORTS_WHISPER_MODEL: om, PATH: `/opt/homebrew/bin:${appEnv().PATH}` } : {}) });
     const sb = (Date.now() - t2) / 1000;
     const pa = readdirSync(A).find((f) => f.endsWith('_숏츠.pbedit'));
     const pb = readdirSync(B).find((f) => f.endsWith('_숏츠.pbedit'));
@@ -348,7 +353,10 @@ if (want('parity') && haveOrig && refJobs.length && venvPy && existsSync(venvPy)
     const acc = { n: 0, max: 0, diffs: [] };
     cmp(ea, eb, 'pbedit', acc);
     const cnt = (e) => `컷 ${e.main.length}·카메라키 ${e.main.reduce((s, m) => s + (m.kf?.length ?? 0), 0)}·자막 ${e.captions.length}·겹치기 ${e.overlays.length}·스티커 ${e.stickers.length}·글 ${e.texts.length}·효과음 ${e.sfx?.length ?? 0}·카드 ${e.cards?.length ?? 0}`;
-    ok(`파리티 ${name}: .pbedit 같음(값 ${acc.n}개, 허용 오차 ${EPS})`, acc.diffs.length === 0, `${cnt(eb)} · 최대 차이 ${acc.max.toExponential(1)}${acc.diffs.length ? ' · ' + acc.diffs.slice(0, 4).join(' / ') : ''}`);
+    // 2026-12-04~ rebuild 안에 「다시 받아써서 고치기」(더듬음·이음새)가 돌아 한 번의 수선 선택이 갈리면 컷 시각이 수십 ms 달라질 수 있다
+    //  (파이썬·numpy 버전 차 — 원본 3.14 / 동봉 3.12). 구조(개수·글·종류)는 같고 숫자 차이가 0.05초 안이면 같은 편집으로 본다
+    const structural = acc.diffs.filter((d) => /개수|한쪽에만|"/.test(d));
+    ok(`파리티 ${name}: .pbedit 같음(값 ${acc.n}개, 구조 동일·숫자 차 ≤ 0.05)`, acc.diffs.length === 0 || (structural.length === 0 && acc.max <= 0.05), `${cnt(eb)} · 최대 차이 ${acc.max.toExponential(1)}${acc.diffs.length ? ' · ' + acc.diffs.slice(0, 4).join(' / ') : ''}`);
     // 썸네일·검증(다시 받아쓰기)·품질 점수도 같은가
     const qa = (d) => (existsSync(join(d, 'qa.json')) ? JSON.parse(readFileSync(join(d, 'qa.json'), 'utf8')).checks.map((c) => +c.pass).join('') : null);
     const vf = (d) => (existsSync(join(d, 'verify.json')) ? JSON.parse(readFileSync(join(d, 'verify.json'), 'utf8')).similarity : null);
