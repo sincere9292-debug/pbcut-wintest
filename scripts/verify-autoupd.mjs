@@ -3,6 +3,7 @@
 //   0) 서버에 latest.yml 이 없으면 → 예전 「받기」 알림으로 물러나는가
 //   1) A 가 B 를 뒤에서 받아 「새 버전 B 준비됨」 창 → 「나중에」 → PBCUT 을 끄면 조용히 설치되어 B 가 되는가
 //   2) A 를 다시 깔고, 저장 안 한 작업이 있는 상태에서 「지금 다시 시작해 설치」 → 「저장하고 다시 시작」 → 저장되고, B 로 설치·자동 재실행되는가
+//   3) 「이 버전 건너뛰기」 → 끌 때 설치 안 함·다시 켜도 안 받음·메뉴 「업데이트 확인」이면 다시 받음
 //   PBCUT_EXE=C:\PBCUT\PBCUT.exe PBCUT_TAG=<A 릴리스> [PBCUT_FEED_TAG=<B 릴리스>] node scripts/verify-autoupd.mjs
 // 맥(개발본)에서는 화면 쪽 연결(window.__pbcutUpdate)·맥은 자동 업데이트를 안 쓰는지·만든 latest.yml/app-update.yml 짝만 본다:
 //   node scripts/verify-autoupd.mjs
@@ -205,6 +206,31 @@ ok(A !== B && A.split('.').map(Number)[2] < B.split('.').map(Number)[2], `A(${A}
   spawnSync('taskkill', ['/F', '/IM', 'PBCUT.exe', '/T']);
   await sleep(4000);
   ok((await appVersion()) === B, `다시 켜면 ${B}`);
+}
+
+// 3) 「이 버전 건너뛰기」 → 끌 때도 설치하지 않고, 다시 켜도 그 버전은 받지도·묻지도 않음. 메뉴 「업데이트 확인」으로는 다시 받을 수 있음
+{
+  spawnSync(aExe, ['/S', `/D=${INST}`], { stdio: 'inherit' });
+  await until(async () => (fileVer().startsWith(A) && !anyInstaller() ? 1 : null), 180000, 2000);
+  ok(fileVer().startsWith(A), `A 로 되돌림(${fileVer()})`);
+  let { app } = await launch(`${base}/feed/`, [['준비됨', 2]]);
+  const b = await until(async () => (await boxes(app)).find((x) => /준비됨/.test(x.message)), 300000, 2000);
+  ok(!!b, '준비됨 창 → 「이 버전 건너뛰기」');
+  await quit(app);
+  await sleep(15000);
+  ok(fileVer().startsWith(A) && !anyInstaller(), `건너뛰었으니 끌 때 설치 안 함(${fileVer()})`);
+  hits.length = 0;
+  ({ app } = await launch(`${base}/feed/`, [['준비됨', 1]]));
+  await sleep(25000);
+  ok(!(await boxes(app)).length && !hits.some((h) => /\.exe$/.test(h)), `다시 켜도 묻지 않고 받지도 않음 (${hits.join(', ')})`);
+  // 메뉴에서 직접 확인하면 건너뛴 버전도 다시 받아 묻는다
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.find((i) => i.label === '도움말').submenu.items.find((i) => i.label.startsWith('업데이트 확인')).click());
+  const m = await until(async () => (await boxes(app)).find((x) => /준비됨/.test(x.message)), 300000, 2000);
+  ok(!!m, `메뉴 「업데이트 확인」 → 건너뛴 버전도 다시 준비됨 창 (${(await boxes(app)).map((x) => x.message).join(' / ')})`);
+  await quit(app);
+  // 「나중에」로 닫았으니 끌 때 설치된다(메뉴 확인이 건너뛰기를 풀었음)
+  const v = await until(async () => (fileVer().startsWith(B) && !anyInstaller() ? 1 : null), 300000, 3000);
+  ok(!!v, `메뉴에서 받은 뒤 「나중에」 → 끌 때 설치(${fileVer()})`);
 }
 
 srv.close();
