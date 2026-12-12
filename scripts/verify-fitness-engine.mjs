@@ -164,6 +164,12 @@ if (want('fresh') || want('e2e')) {
     const job = jobs.find((d) => existsSync(join(d, 'plan.json')));
     ok('작업 폴더가 설정한 폴더(한글 경로) 안', !!job, jobs.join(', '));
     if (job) {
+      // 단계별 시간(엔진 review/timing.json — 2026-12-12 「느린 PC 에서 빠르게」): 받아쓰기 횟수·초까지. 윈도우 CI 전후 비교용
+      try {
+        const tm = JSON.parse(readFileSync(join(job, 'review', 'timing.json'), 'utf8'));
+        info('단계별 시간: ' + tm.stages.map((x) => `${x.name} ${Math.round(x.sec)}초${x.asr_n ? `(받아쓰기 ${x.asr_n}회 ${Math.round(x.asr_sec)}초)` : ''}`).join(' · '));
+        report.timing = Object.fromEntries(tm.stages.map((x) => [x.name, x.sec]));
+      } catch {}
       const pl = JSON.parse(readFileSync(join(job, 'plan.json'), 'utf8'));
       const local = existsSync(join(job, 'plan_local.json')) ? JSON.parse(readFileSync(join(job, 'plan_local.json'), 'utf8')) : null;
       ok('로컬 AI(Qwen)가 판단했음(plan_local.json·AI 호출 기록)', !!local && existsSync(join(job, 'plan_local_llm.jsonl')) && readFileSync(join(job, 'plan_local_llm.jsonl'), 'utf8').split('\n').filter(Boolean).length >= 3, local ? `${local.sec}초, 기본값 ${local.fallback.join('/') || '없음'}` : '');
