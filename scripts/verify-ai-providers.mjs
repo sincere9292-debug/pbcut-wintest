@@ -57,9 +57,15 @@ async function openSettings(win) {
 {
   const ud = join(tmp, 'ud1');
   mkdirSync(ud, { recursive: true });
-  writeFileSync(join(ud, 'fitness-engine.json'), JSON.stringify({ engine: 'bundled', ai: 'local' }));
+  // aiSpeed: 엔진이 잰 편집 판단 시간(AI 마다 마지막 값) — 「AI 연결」에 속도로 보인다(2026-12-12)
+  writeFileSync(join(ud, 'fitness-engine.json'), JSON.stringify({ engine: 'bundled', ai: 'local', aiSpeed: { cli: { sec: 190, video: 250, at: '2026-12-12T00:00:00Z' } } }));
   const { app, win, errors, S } = await launch(ud);
   await openSettings(win);
+  const paceCli = await win.locator('[data-ai-pace=cli]').innerText().catch(() => '');
+  const paceCodex = await win.locator('[data-ai-pace=codex]').innerText().catch(() => '');
+  const paceGrok = await win.locator('[data-ai-pace=grok]').innerText().catch(() => '');
+  ok('화면: 속도 안내 — ChatGPT·Claude 추천, Grok 가장 느림', /추천/.test(paceCodex) && /추천/.test(paceCli) && /가장 느림/.test(paceGrok) && !/추천/.test(paceGrok), `${paceCodex} / ${paceCli} / ${paceGrok}`);
+  ok('화면: 이 PC 에서 잰 편집 판단 시간(Claude 3분 10초 · 영상 4분 10초)', /3분 10초/.test(paceCli) && /4분 10초/.test(paceCli), paceCli);
   const ids = await win.locator('[data-ai-provider]').evaluateAll((els) => els.map((e) => e.getAttribute('data-ai-provider')));
   ok('화면: 내 컴퓨터 AI·ChatGPT·Claude·Grok·Gemini(+자기 API 키) 선택지', ['local', 'chatgpt', 'claude', 'grok', 'gemini'].every((k) => ids.includes(k)) && ids.includes('api'), ids.join(','));
   const label = await win.locator('[data-ai-provider=local]').innerText();
