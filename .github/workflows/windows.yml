@@ -108,6 +108,7 @@ jobs:
             aiprov   = 'node scripts/verify-ai-providers.mjs'
             autoupd  = 'node scripts/verify-autoupd.mjs'
             safety   = 'node scripts/verify-safety.mjs'
+            lockdiag = 'node scripts/diag-lock.mjs'
             ui2      = 'node scripts/verify-ui2.mjs'
             stylecard = 'node scripts/verify-stylecard.mjs'
           }
