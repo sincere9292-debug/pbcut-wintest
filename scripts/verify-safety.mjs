@@ -4,7 +4,7 @@ import { _electron as electron } from 'playwright';
 import { join, basename } from 'node:path';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { root, launchOpts, vbin } from './lib/env.mjs';
 
 const T = (f) => join(root, 'test-media', f);
@@ -102,8 +102,7 @@ const good = join(work, '다른 작업.hcut');
 {
   await S(async () => { window.__hanra.useEditor.getState().addText('정전 직전 글'); await window.__hanra.project.autosaveNow(); });
   await wait(300);
-  await app.process().kill('SIGKILL');
-  await new Promise((r) => setTimeout(r, 1500));
+  await app.process().kill('SIGKILL'); // 꺼지자마자 바로 다시 켠다(윈도우에서 1.5초 뒤에도 「이미 켜져 있다」며 조용히 끝나던 결함)
   await start();
   await win.waitForSelector('.offer', { timeout: 8000 }).catch(() => {});
   const offered = await win.locator('.offer').count();
@@ -246,6 +245,19 @@ const good = join(work, '다른 작업.hcut');
   const r = spawnSync(exe, [...o.args, `--user-data-dir=${data}`, f], { env: { ...process.env, PBCUT_LOCK: '1', PBCUT_NO_UPDATE_CHECK: '1' }, timeout: 20000 });
   await win.waitForFunction(() => window.__hanra.useEditor.getState().project.name === '두번 켜기', null, { timeout: 8000 }).catch(() => {});
   ok(r.status === 0 && (await S(() => window.__hanra.useEditor.getState().project.name)) === '두번 켜기', `앱을 또 켜면 바로 꺼지고(${Date.now() - t0}ms) 켜져 있던 창이 그 파일을 연다`);
+}
+
+// ---------- 켜져 있는 쪽이 답하지 못하면(멈춤·꺼지는 중) 조용히 끝내지 않고 기다렸다 켠다 ----------
+if (process.platform !== 'win32') {
+  const o = launchOpts(); const exe = await app.evaluate(() => process.execPath);
+  const d2 = join(work, 'data2'); mkdirSync(d2);
+  const env = { ...process.env, PBCUT_LOCK: '1', PBCUT_NO_UPDATE_CHECK: '1' };
+  const run = () => spawn(exe, [...o.args, `--user-data-dir=${d2}`], { env, stdio: 'ignore' });
+  const a = run(); await new Promise((r) => setTimeout(r, 2500));
+  a.kill('SIGTERM'); const b = run(); let bExit = null; b.once('exit', (c) => (bExit = c));
+  await new Promise((r) => setTimeout(r, 5000));
+  ok(a.exitCode !== null || a.signalCode !== null, '먼저 켠 쪽은 꺼졌다'); ok(bExit === null, '끄자마자 다시 켜도 켜진다');
+  b.kill('SIGKILL');
 }
 
 // ---------- 8) 창 닫기: 저장 안 한 작업·돌고 있는 내보내기 ----------

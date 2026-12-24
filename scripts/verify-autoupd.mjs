@@ -123,6 +123,7 @@ async function launch(feed, answers, extraEnv = {}) {
   const env = { ...process.env, PBCUT_UPDATE_FEED: feed, PBCUT_UPDATE_URL: `${base}/api` };
   delete env.PBCUT_NO_UPDATE_CHECK; // 켤 때 확인이 돌아야 한다
   Object.assign(env, extraEnv);
+  Object.assign(env, { PBCUT_ASK: '1', PBCUT_LOCK: '1' }); // 직원 PC 와 같게: 닫기 확인·한 번만 켜기까지 켠 채로
   const app = await electron.launch(launchOpts({ env }));
   await app.evaluate(({ dialog }, ans) => {
     globalThis.__boxes = [];
@@ -169,7 +170,7 @@ ok(A !== B && A.split('.').map(Number)[2] < B.split('.').map(Number)[2], `A(${A}
 // 1) 받기 → 준비됨 → 나중에 → 끄면 설치
 {
   hits.length = 0;
-  const { app } = await launch(`${base}/feed/`, [['준비됨', 1]]);
+  const { app, win } = await launch(`${base}/feed/`, [['준비됨', 1], ['저장할까요', 1]]);
   const t0 = Date.now();
   const b = await until(async () => (await boxes(app)).find((x) => /준비됨/.test(x.message)), 300000, 2000);
   console.log(`  준비됨까지 ${((Date.now() - t0) / 1000).toFixed(0)}s`, hits.filter((h) => !/api/.test(h)).slice(0, 8));
@@ -177,8 +178,14 @@ ok(A !== B && A.split('.').map(Number)[2] < B.split('.').map(Number)[2], `A(${A}
   ok(b && b.buttons?.join('|') === '지금 다시 시작해 설치|나중에 (끄면 자동 설치)|이 버전 건너뛰기', `버튼: [${b?.buttons}]`);
   ok(hits.some((h) => /latest\.yml/.test(h)) && hits.some((h) => new RegExp(`PBCUT-${B.replace(/\./g, '\\.')}-win-x64\\.exe`).test(h)), 'latest.yml 과 B 설치 파일을 받아 감');
   ok(!(await boxes(app)).some((x) => /나왔습니다/.test(x.message)), '알림(받기) 창은 안 뜸');
+  // 저장 안 한 작업이 있는 채로 끈다 → 저장할지 묻고(저장 안 함) → 그래도 조용히 설치되어야 한다
+  await win.evaluate(() => window.__hanra.useEditor.getState().addText('저장 안 한 글'));
+  await sleep(800);
+  let asked = [];
+  const poll = setInterval(async () => { const x = await boxes(app); if (x.length) asked = x; }, 150);
   const code = await quit(app);
-  ok(code === 0, `PBCUT 끔(exit ${code})`);
+  clearInterval(poll);
+  ok(code === 0, `PBCUT 끔(exit ${code}) · 물은 것 ${asked.map((x) => x.message).join(' / ')}`);
   const v = await until(async () => (fileVer().startsWith(B) && !anyInstaller() ? fileVer() : null), 300000, 3000);
   ok(!!v, `끈 뒤 조용히 설치 → 파일 버전 ${fileVer()}`);
   await sleep(3000);

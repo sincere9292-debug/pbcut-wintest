@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 // 검사는 숨은 창으로 돌린다: 사용 중인 화면에 창이 떴다 꺼졌다 하지 않게(2026-12-16 지적). 창을 보고 싶으면 PBCUT_HEADLESS=0
 process.env.PBCUT_HEADLESS ??= '1';
+// 윈도우는 숨은 창을 그리지 않아 화면 찍기가 멈춘다 → 윈도우 실기(보는 사람 없는 CI)에서는 창을 보인다(확인 창은 여전히 안 뜬다)
+if (process.platform === 'win32') process.env.PBCUT_SHOW ??= '1';
 export const root = fileURLToPath(new URL('../..', import.meta.url));
 export const EXE = process.env.PBCUT_EXE || '';
 const RES = EXE ? (process.platform === 'darwin' ? join(dirname(EXE), '..', 'Resources') : join(dirname(EXE), 'resources')) : '';
