@@ -256,7 +256,7 @@ if (want('queue')) {
 
 // ---------- 0) 화면: 내보내기 창에 새 형식·8K·fps·프리셋·투명·자막·대기열이 있고, 고른 설정이 .hcut 에 저장되어 다시 열면 그대로 ----------
 if (want('ui')) {
-  await win.click('button[title="내보내기 (⌘E)"]');
+  await win.click('button[title^="내보내기 ("]');
   await win.waitForSelector('.modal[aria-label="내보내기"]');
   await win.evaluate(() => (document.querySelector('.modal details.adv').open = true)); // 투명·fps·자막 파일은 「고급」 안에 있다
   await win.waitForTimeout(100);
@@ -286,7 +286,7 @@ if (want('ui')) {
     h.useEditor.getState().load(JSON.parse(json), null);
     return h.useEditor.getState().project.exportPrefs;
   });
-  await win.click('button[title="내보내기 (⌘E)"]');
+  await win.click('button[title^="내보내기 ("]');
   await win.waitForSelector('.modal[aria-label="내보내기"]');
   const re = await S(() => {
     const m = document.querySelector('.modal[aria-label="내보내기"]');
