@@ -305,7 +305,7 @@ if (want('proof')) {
     await win.waitForSelector('[data-testid=proofread-apply]:not([disabled])', { timeout: 10 * 60_000 });
     const items = await win.locator('[data-testid=proofread-list] li').allInnerTexts();
     ok('proof(AI): review dialog lists before→after with checkboxes (all checked)', items.length >= 3 && (await win.locator('[data-testid=proofread-list] input:checked').count()) === items.length, items.map((x) => x.split('\n')[0]).join(' | '));
-    ok('proof(AI): dialog says the local AI was used', await win.locator('[data-testid=proofread-dialog]').getByText('내 맥 AI').count() > 0, `${((Date.now() - tAi) / 1000).toFixed(0)}s`);
+    ok('proof(AI): dialog says the local AI was used', await win.locator('[data-testid=proofread-dialog]').getByText('내 컴퓨터 AI').count() > 0, `${((Date.now() - tAi) / 1000).toFixed(0)}s`);
     await win.locator('[data-testid=proofread-apply]').click();
     checkFixed('proof(AI)', b2, await snapshotCaps());
     await S(() => window.__hanra.useEditor.getState().undo());

@@ -47,9 +47,12 @@ const waitCaptions = async () => {
 // ① 영어 영상, 기본(자동 감지)
 await loadOnly(en);
 await openTab('자막');
+const makeMode = async () => { await win.locator('.capmode button', { hasText: '만들기' }).click(); await win.waitForTimeout(150); }; // 자막이 있으면 「고치기」가 먼저 나온다
+await makeMode();
 const langDefault = await win.locator('#cap-lang').inputValue();
 ok(langDefault === 'auto', `말하는 언어 기본값 = 자동 감지(${langDefault})`);
 // 스타일 고르기: 「민트 박스」
+if (!(await win.locator('.pgrid .preset', { hasText: '민트 박스' }).count())) await win.locator('button', { hasText: '모두 보기' }).first().click();
 await win.locator('.pgrid .preset', { hasText: '민트 박스' }).first().click();
 // 다른 탭에 갔다 오기
 await openTab('텍스트');
@@ -71,6 +74,7 @@ ok(rep === 0, `같은 자막 연속 반복 없음(${rep})`);
 
 // ③ 한국어 영상, 자동 감지 → 한국어
 await loadOnly(ko);
+await makeMode();
 await win.locator('button', { hasText: /메인 트랙 자막 만들기|선택한 클립 자막 만들기/ }).first().click();
 await waitCaptions();
 caps = await captions();

@@ -113,6 +113,7 @@ async function caption(path) {
   await loadOnly(path);
   await win.locator('.tab[title="자막"]').click();
   await win.waitForTimeout(200);
+  await win.locator('.capmode button', { hasText: '만들기' }).click();
   await win.locator('#cap-lang').selectOption('auto');
   await win.locator('button', { hasText: /메인 트랙 자막 만들기|선택한 클립 자막 만들기/ }).first().click();
   for (let i = 0; i < 1200; i++) {
@@ -124,6 +125,7 @@ async function caption(path) {
 }
 await win.locator('.tab[title="자막"]').click();
 await win.waitForTimeout(300);
+await win.locator('.capmode button', { hasText: '만들기' }).click();
 const langOpts = await win.locator('#cap-lang option').count();
 ok(langOpts >= 100, `말하는 언어 선택지 ${langOpts}개(자동 감지 포함)`);
 

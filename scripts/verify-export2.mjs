@@ -258,6 +258,8 @@ if (want('queue')) {
 if (want('ui')) {
   await win.click('button[title="내보내기 (⌘E)"]');
   await win.waitForSelector('.modal[aria-label="내보내기"]');
+  await win.evaluate(() => (document.querySelector('.modal details.adv').open = true)); // 투명·fps·자막 파일은 「고급」 안에 있다
+  await win.waitForTimeout(100);
   const info = await S(() => {
     const m = document.querySelector('.modal[aria-label="내보내기"]');
     const btns = [...m.querySelectorAll('button')].map((b) => b.textContent.trim());
@@ -268,11 +270,11 @@ if (want('ui')) {
   const needOpt = ['ProRes 422 HQ', 'ProRes 4444', 'VP9', 'HEVC 10비트', 'HLG', 'PQ', 'AV1', '프리미어 XML', '파이널컷 FCPXML'];
   const miss = [...need.filter((n) => !info.btns.includes(n)), ...needOpt.filter((n) => !info.opts.some((o) => o.includes(n)))];
   ok(`내보내기 창: 형식 ${info.opts.length}개 · 버튼(8K·fps 8종·프리셋 6종·대기열)`, miss.length === 0, miss.join(','));
-  const chkDisabled = () => S(() => document.querySelector('.modal input[type=checkbox]').disabled); // 첫 체크박스 = 투명 배경
+  const chkDisabled = () => S(() => document.querySelector('.modal details.adv input[type=checkbox]').disabled); // 「고급」의 첫 체크박스 = 투명 배경
   const offForMp4 = await chkDisabled();
   await win.selectOption('select[aria-label="내보내기 형식"]', 'prores4444');
   const onForProres = !(await chkDisabled());
-  await win.click('.modal input[type=checkbox]');
+  await win.click('.modal details.adv input[type=checkbox]');
   await win.click('.modal button:text-is("8K")');
   await win.click('.modal button:text-is("59.94")');
   const hint = await S(() => document.querySelector('.modal').textContent.match(/\d+×\d+ · [\d.]+fps · [^·]+/)?.[0]);
@@ -289,7 +291,7 @@ if (want('ui')) {
   const re = await S(() => {
     const m = document.querySelector('.modal[aria-label="내보내기"]');
     const pressed = [...m.querySelectorAll('button[aria-pressed=true]')].map((b) => b.textContent.trim());
-    return { fmt: m.querySelector('select').value, pressed, alpha: m.querySelector('input[type=checkbox]').checked };
+    return { fmt: m.querySelector('select').value, pressed, alpha: m.querySelector('details.adv input[type=checkbox]').checked };
   });
   await win.click('.modal button:text-is("닫기")');
   ok(`투명 배경 칸: MP4 에선 꺼짐(${offForMp4}) · ProRes 4444 에선 켜짐(${onForProres}) · 안내 「${hint}」`, offForMp4 && onForProres && /^7680×4320 · 59\.94fps/.test(hint ?? ''));
