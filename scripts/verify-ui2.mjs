@@ -152,7 +152,12 @@ await S(() => { const E = window.__hanra.useEditor; E.setState({ toast: null });
   ok(n < 20, `재생 중 오른쪽 칸을 헛되이 다시 그리지 않는다(변화 ${n}번)`);
 }
 ok(errors.length === 0, `화면 오류 0건 ${errors.slice(0, 3).join(' | ')}`);
-await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
-rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+const left = await app.evaluate(() => process.pid).catch(() => 0);
+await app.evaluate(({ app }) => app.quit()).catch(() => {});
+await new Promise((r) => setTimeout(r, 2500));
+const still = (() => { try { return left > 0 && process.kill(left, 0); } catch { return false; } })();
+ok(!still, '끄면 PBCUT 이 남지 않는다');
+if (still) process.kill(left, 'SIGKILL');
+try { rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.log('임시 폴더를 다 지우지 못함', e.code); }
 console.log(`\n${pass} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);

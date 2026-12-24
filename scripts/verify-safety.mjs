@@ -102,7 +102,8 @@ const good = join(work, '다른 작업.hcut');
 {
   await S(async () => { window.__hanra.useEditor.getState().addText('정전 직전 글'); await window.__hanra.project.autosaveNow(); });
   await wait(300);
-  await app.process().kill('SIGKILL'); // 꺼지자마자 바로 다시 켠다(윈도우에서 1.5초 뒤에도 「이미 켜져 있다」며 조용히 끝나던 결함)
+  // 진짜 프로세스를 강제로 끄고 곧바로 다시 켠다(윈도우의 app.process() 는 감싼 cmd 라 그걸 끄면 PBCUT 은 살아 있다)
+  process.kill(await app.evaluate(() => process.pid), 'SIGKILL');
   await start();
   await win.waitForSelector('.offer', { timeout: 8000 }).catch(() => {});
   const offered = await win.locator('.offer').count();
@@ -282,7 +283,12 @@ if (process.platform !== 'win32') {
 }
 
 ok(errors.length === 0, `화면 오류 0건 ${errors.slice(0, 3).join(' | ')}`);
-await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
-rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+const left = await app.evaluate(() => process.pid).catch(() => 0);
+await app.evaluate(({ app }) => app.quit()).catch(() => {});
+await new Promise((r) => setTimeout(r, 2500));
+const still = (() => { try { return left > 0 && process.kill(left, 0); } catch { return false; } })();
+ok(!still, '끄면 PBCUT 이 남지 않는다');
+if (still) process.kill(left, 'SIGKILL');
+try { rmSync(work, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) { console.log('임시 폴더를 다 지우지 못함', e.code); }
 console.log(`\n${pass} 통과 / ${fail} 실패`);
 process.exit(fail ? 1 : 0);
